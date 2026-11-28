@@ -4,29 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connections · World Watch</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/static/suite.css">
+<!--icons-->
+<link rel="stylesheet" href="/static/porcelain.css">
 <link rel="stylesheet" href="/static/connections.css">
 </head>
-<body>
-<header class="suite-top" id="top"></header>
-<aside id="panel" class="panel" aria-live="polite"></aside>
+<body class="pc-page cx">
+<header id="top"></header>
+<aside id="results" class="pnl pc-scroll" aria-label="Search results, or the companies on the map"></aside>
+<aside id="panel" class="pnl pc-scroll" aria-live="polite" aria-label="The selected company"></aside>
 <main id="stage" aria-label="Ownership structure">
   <svg id="graph" role="img" aria-label="Who owns whom"><g id="world"><g id="edges"></g><g id="nodes"></g></g></svg>
   <div id="stage-empty" class="stage-empty"></div>
-  <div class="stage-tools panel">
-    <button class="btn" id="fit" title="Fit everything in view">Fit</button>
-    <button class="btn" id="zin" aria-label="Zoom in">+</button>
-    <button class="btn" id="zout" aria-label="Zoom out">−</button>
-    <span id="walk" class="soft"></span>
-  </div>
-  <div class="legend panel" id="legend"></div>
 </main>
 <div id="mapview" class="mapview" hidden aria-label="The structure on the map"></div>
-<div id="map-tools" class="map-tools panel" hidden>
-  <button class="btn" id="mfit" title="Show every placed company">Fit</button>
-  <label class="cx-switch"><input type="checkbox" id="cx-assets-tb"><span>Their aircraft and ships now</span></label>
+<div class="cx-bar pnl" id="cx-bar">
+  <span class="stage-tools" id="graph-tools"><button class="u-btn" id="fit" title="Fit everything in view">Fit</button><button class="u-btn" id="zin" aria-label="Zoom in">+</button><button class="u-btn" id="zout" aria-label="Zoom out">−</button></span>
+  <span class="stage-tools" id="map-tools" hidden><button class="u-btn" id="mfit" title="Show every placed company">Fit</button><label class="cx-switch"><input type="checkbox" id="cx-assets-tb"><span>Their aircraft and ships now</span></label></span>
+  <span class="legend" id="legend"></span>
+  <span id="walk" class="cx-walk"></span>
 </div>
 <script type="module" src="/static/js/connections.js"></script>
 </body>

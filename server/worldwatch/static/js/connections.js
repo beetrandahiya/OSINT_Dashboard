@@ -1,7 +1,7 @@
 // Connections: who owns whom. Search a company (or arrive from a ship or aircraft on the map), then the page walks
 // up through every owner the registers name, level by level, and shows what each owner holds besides. Every link
 // carries the source that states it. Nothing is joined on a name alone; same-name records are shown as candidates.
-import {suiteNav} from './suite.js';
+import {mountTopBar} from './suite.js';
 import * as CM from './connections-map.js';
 
 const $ = s => document.querySelector(s);
@@ -11,14 +11,14 @@ const KIND = {company: 'Company', organisation: 'Organisation', person: 'Person'
 const GLYPH = {company: 'C', organisation: 'O', person: 'P', state: 'S', intermediary: 'I', bearer: 'B', sanctioned: '!'};
 const MAX_UP = 12, MAX_FETCH = 60, SIBLINGS = 6, FOCUS_KIDS = 40, ROW = 10;
 
-$('#top').innerHTML = `<div class="suite-title">World Watch</div>${suiteNav('Connections')}
-  <div class="suite-search"><input id="q" type="search" placeholder="Search a company, LEI code or Wikidata id" autocomplete="off" spellcheck="false"></div>
-  <div class="seg" id="mode" role="group" aria-label="View"><button data-mode="graph" aria-pressed="true">Graph</button><button data-mode="map" aria-pressed="false">On the map</button></div>`;
+mountTopBar($('#top'), {active: 'Connections',
+  ctx: '<span>Who owns what</span><b id="cx-ctx"></b><span class="u-seg" id="mode" role="group" aria-label="View"><button data-mode="graph" aria-pressed="true">Graph</button><button data-mode="map" aria-pressed="false">On the map</button></span>',
+  search: '<input id="q" type="search" placeholder="Search a company, LEI code or Wikidata id" autocomplete="off" spellcheck="false">'});
+const setCtx = name => { const el = $('#cx-ctx'); if (el) el.textContent = name || ''; };
 const GRAPH_LEGEND = `<h4>Who says so</h4>
-  <div style="color:var(--src-gleif)"><i></i>GLEIF register</div><div style="color:var(--src-wd)"><i></i>Wikidata</div>
-  <div style="color:var(--src-icij)"><i></i>Offshore Leaks (ICIJ)</div><div style="color:var(--src-os)"><i></i>OpenSanctions</div>
-  <div><i class="dash"></i>ultimate parent (links between not reported), or same name only</div>
-  <h4 style="margin-top:10px">Owner above, holding below</h4>`;
+  <div style="color:var(--src-gleif)"><i></i><span>GLEIF</span></div><div style="color:var(--src-wd)"><i></i><span>Wikidata</span></div>
+  <div style="color:var(--src-icij)"><i></i><span>Offshore Leaks</span></div><div style="color:var(--src-os)"><i></i><span>Sanctions</span></div>
+  <div title="ultimate parent (links between not reported), or same name only"><i class="dash"></i><span>ultimate parent or same name only</span></div><div><span>owners above, holdings below</span></div>`;
 $('#legend').innerHTML = GRAPH_LEGEND;
 
 // ---------------------------------------------------------------- state
@@ -37,23 +37,25 @@ async function api(path) {
 let qTimer = 0;
 $('#q').addEventListener('input', e => { clearTimeout(qTimer); const v = e.target.value.trim(); if (v.length >= 2) qTimer = setTimeout(() => search(v), 400); });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(qTimer); search(e.target.value.trim()); } });
-async function search(q) {
+async function search(q, url = true) {
   if (!q) return;
-  history.replaceState(null, '', '?q=' + encodeURIComponent(q));
-  $('#panel').innerHTML = `<p class="soft">Searching GLEIF, Wikidata, Offshore Leaks and the sanctions lists for “${esc(q)}”…</p>`;
+  if (url) history.replaceState(null, '', '?q=' + encodeURIComponent(q));
+  $('#results').innerHTML = `<p class="soft">Searching GLEIF, Wikidata, Offshore Leaks and the sanctions lists for “${esc(q)}”…</p>`;
   const d = await api('/api/connections/search?q=' + encodeURIComponent(q));
   const by = {};
   for (const r of d.results || []) (by[r.source] ||= []).push(r);
   const order = ['GLEIF', 'Wikidata', 'Offshore Leaks', 'OpenSanctions'];
-  $('#panel').innerHTML = `<div class="kind">Search</div><h2>${esc(q)}</h2>` +
+  const SW = {GLEIF: 'var(--src-gleif)', Wikidata: 'var(--src-wd)', 'Offshore Leaks': 'var(--src-icij)', OpenSanctions: 'var(--src-os)'};
+  $('#results').innerHTML = `<div class="res-head"><b>Results</b><span>“${esc(q)}” in four registers</span><span class="r">${(d.results || []).length} found</span></div>` +
     (d.results?.length ? '' : '<p class="soft">Nothing found in any source.</p>') +
-    order.filter(s => by[s]).map(s => `<div class="res-group"><h3><span class="src src-${SRC(s)}">${s}</span> ${by[s].length}</h3><ul class="rows">${by[s].map(r =>
-      `<li data-ref="${esc(r.ref || '')}"><span class="t">${esc(r.name)}</span><span class="faint">${esc(KIND[r.kind] || '')}</span><span class="m">${esc([r.country, r.note].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></div>`).join('') +
+    order.filter(s => by[s]).map(s => `<div class="res-group"><h3><span class="sw" style="background:${SW[s]}"></span>${s === 'OpenSanctions' ? 'Sanctions' : s}<span class="r">${by[s].length}</span></h3><ul class="rows">${by[s].map(r =>
+      `<li data-ref="${esc(r.ref || '')}" aria-selected="${r.ref && (R(r.ref) === focus)}"><span class="t">${esc(r.name)}</span><span class="faint">${esc(KIND[r.kind] || '')}</span><span class="m">${esc([r.country, r.note].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></div>`).join('') +
     problems(d.problems) + (d.icij === false ? '<p class="note">Offshore Leaks is not imported yet on this computer (it downloads and imports by itself once; see Sources).</p>' : '') +
     '<p class="note">GLEIF lists companies with an LEI code (banks, listed and large companies, funds, their subsidiaries). Offshore Leaks lists offshore companies, their shareholders, officers and agents from the Panama, Paradise and Pandora Papers and earlier leaks; its people are searchable only through the companies they are linked to.</p>';
 }
-$('#panel').addEventListener('click', e => {
-  const li = e.target.closest('[data-ref]'); if (li?.dataset.ref) return go(li.dataset.ref);
+for (const box of ['#panel', '#results']) $(box).addEventListener('click', e => {
+  if (mode === 'map' && e.target.closest('#results') && e.target.closest('[data-cx-company], [data-cx-asset], [data-cx-back], #cx-assets-sw')) return;   // the map's own list (connections-map.js)
+  const li = e.target.closest('[data-ref]'); if (li?.dataset.ref) { for (const x of document.querySelectorAll('#results li[data-ref]')) x.setAttribute('aria-selected', x === li); return go(li.dataset.ref); }
   const b = e.target.closest('[data-act]'); if (!b) return;
   if (b.dataset.act === 'center') go(b.dataset.ref);
   if (b.dataset.act === 'more') moreGleif(b);
@@ -91,7 +93,10 @@ async function start(ref) {
   if (id !== walkId) return;
   if (!first || first.error) { $('#panel').innerHTML = `<p class="problems">${esc(first?.error || 'No answer')}</p>`; $('#stage-empty').textContent = ''; return; }
   focus = first.ref; selected = first.ref;
+  setCtx(first.name);
   showPanel(first.ref);
+  // opened from a link (a map card, a shared address): the left column shows what else the registers have by that name
+  if (!$('#q').value.trim() && mode !== 'map') { $('#q').value = first.name; search(first.name, false); }
   // holdings of the entity itself
   first.holdings.slice(0, FOCUS_KIDS).forEach(h => { put(h.ref, h, 1); link(first.ref, h.ref, h); });
   if (first.holdings_count > FOCUS_KIDS) stub(first.ref, first.holdings_count - FOCUS_KIDS, 1);
@@ -183,9 +188,13 @@ async function showPanel(ref) {
   for (const f of d.facts) (bySrc[f.source] ||= []).push(f);
   const totals = Object.entries(d.holdings_total || {}).filter(([, v]) => v).map(([k, v]) => `${k} ${v.toLocaleString('en-GB')}`).join(', ');
   const gleifMore = (d.holdings_total?.GLEIF || 0) > 50 ? d.refs.find(r => r.startsWith('lei:')) : null;
+  const lists = new Set((d.sanctions || []).flatMap(s => s.lists));
+  const status = d.facts.find(f => f.source === 'GLEIF' && /^status$/i.test(f.label))?.value;
   $('#panel').innerHTML = `<div class="fade-in">
     <div class="kind">${esc(KIND[d.kind] || d.kind)}${d.country ? ' · ' + esc(d.country) : ''}</div>
     <div class="p-head"><h2>${esc(d.name)}</h2></div>
+    <div class="u-chips">${status ? `<span class="u-chip">${esc(status)} in GLEIF</span>` : ''}${lists.size ? `<span class="u-chip red">On ${lists.size} sanctions list${lists.size === 1 ? '' : 's'}</span>` : ''}</div>
+    <div class="u-kv"><div><b>${d.owners.length}</b><span>owners recorded</span></div><div><b>${(d.holdings_count || 0).toLocaleString('en-GB')}</b><span>holdings found</span></div><div><b>${lists.size}</b><span>sanctions lists</span></div></div>
     <div class="links" style="margin-top:8px">${d.refs.map(r => `<span class="pill">${esc(r)}</span>`).join('')}${d.ref !== focus ? `<button class="btn" data-act="center" data-ref="${esc(d.ref)}">Centre the structure here</button>` : ''}</div>
     ${d.sanctions?.length ? `<div class="sec flag-sanc"><b>On sanctions lists</b>${d.sanctions.map(s => `<div style="margin-top:6px"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> · ${esc(s.match)}<br><span class="soft">${esc(s.lists.join(', '))}${s.since ? ' · listed since ' + esc(s.since) : ''}</span></div>`).join('')}</div>` : ''}
     ${d.exceptions?.length ? `<div class="sec">${d.exceptions.map(x => `<div class="exc">${x.level === 'ultimate' ? 'Ultimate' : 'Direct'} owner: ${esc(x.text)} <span class="src src-${SRC(x.source)}">${esc(x.source)}</span></div>`).join('')}</div>` : ''}
@@ -194,7 +203,7 @@ async function showPanel(ref) {
       ${gleifMore ? `<button class="btn" data-act="more" data-lei="${esc(gleifMore.slice(4))}" data-page="2">Load more subsidiaries from GLEIF</button>` : ''}</div>
     ${d.roles?.length ? `<div class="sec"><h3>People and firms around it <span class="n-count">${d.roles.length}</span></h3><ul class="rows">${d.roles.map(e => edgeRow({...e, label: e.label + ' (' + e.dir + ')'})).join('')}</ul></div>` : ''}
     ${d.related?.length ? `<div class="sec"><h3>Records ICIJ links to it <span class="n-count">${d.related.length}</span></h3><ul class="rows">${d.related.map(e => edgeRow(e)).join('')}</ul></div>` : ''}
-    ${Object.entries(bySrc).map(([s, fs]) => `<div class="sec"><h3><span class="src src-${SRC(s)}">${esc(s)}</span></h3><dl class="facts">${fs.map(f => `<dt>${esc(f.label)}</dt><dd>${/^https?:/.test(f.value) ? `<a href="${esc(f.value)}" target="_blank" rel="noopener">${esc(f.value)}</a>` : esc(f.value)}</dd>`).join('')}</dl></div>`).join('')}
+    ${d.facts.length ? `<div class="sec"><h3>Facts <span class="n-count">each with its source</span></h3><table class="facts-t">${Object.entries(bySrc).flatMap(([s, fs]) => fs.map(f => `<tr><th>${esc(f.label)}</th><td>${/^https?:/.test(f.value) ? `<a href="${esc(f.value)}" target="_blank" rel="noopener">${esc(f.value)}</a>` : esc(f.value)}</td><td class="sc">${esc(s)}</td></tr>`)).join('')}</table></div>` : ''}
     <div class="sec links">${d.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join('')}</div>
     ${d.joins?.length ? `<div class="sec"><h3>Joined across registers</h3>${d.joins.map(j => `<p class="soft">${j.refs.map(esc).join(' = ')}: no shared LEI; same name, and ${esc(j.how)}.</p>`).join('')}</div>` : ''}
     ${d.dissolved_left_out?.length ? `<p class="soft">Left out, as Wikidata gives them as dissolved: ${esc(d.dissolved_left_out.join(', '))}.</p>` : ''}
@@ -297,12 +306,12 @@ function fitView() {
   if (!laid.size) return;
   const xs = [...laid.values()].map(p => p.x), ys = [...laid.values()].map(p => p.y);
   const minx = Math.min(...xs) - 40, maxx = Math.max(...xs) + W + 40, miny = Math.min(...ys) - 40, maxy = Math.max(...ys) + H + 40;
-  const left = innerWidth > 900 ? 500 : 16, availW = innerWidth - left - 290, availH = innerHeight - 140;
+  const pads = CM.pads(), left = pads.left + 16, availW = innerWidth - left - pads.right - 16, availH = innerHeight - 160;
   const all = Math.min(availW / (maxx - minx), availH / (maxy - miny));
   if (all >= 0.8) {                                   // everything fits at a readable size
     view.k = Math.min(1.2, all);
     view.x = left + (availW - (maxx - minx) * view.k) / 2 - minx * view.k;
-    view.y = 90 + (availH - (maxy - miny) * view.k) / 2 - miny * view.k;
+    view.y = 70 + (availH - (maxy - miny) * view.k) / 2 - miny * view.k;
   } else {                                            // too big: readable size, centred on the entity and its owners
     view.k = 0.8;
     const core = [...chain].map(r => laid.get(r)).filter(Boolean);
@@ -342,7 +351,9 @@ async function asset(ref) {
 
 // ---------------------------------------------------------------- start
 function intro() {
-  $('#panel').innerHTML = `<div class="intro"><div class="kind">Connections</div><h2>Who owns whom</h2>
+  setCtx('');
+  $('#panel').innerHTML = '';
+  $('#results').innerHTML = `<div class="intro"><div class="kind">Connections</div><h2>Who owns whom</h2>
     <p>Search a company. The structure walks up through every owner the registers name, then shows what each owner holds besides. Every line says which register states it.</p>
     <p class="soft">Sources: GLEIF (companies with LEI codes and their parents), Wikidata (owned by, parent, subsidiary), ICIJ Offshore Leaks (offshore companies, shareholders, officers, agents), OpenSanctions (sanctions lists).</p>
     <div class="ex">${['Rosneft', 'Gazprom', 'Glencore', 'Mossack Fonseca', 'Wagner'].map(q => `<button class="btn" data-act="q" data-q="${q}">${q}</button>`).join('')}</div></div>
@@ -355,28 +366,29 @@ let mode = 'graph';
 const mapCtx = {
   el: $('#mapview'), api, esc,
   structure: () => ({nodes, edges, focus, selected, alias}),
-  setPanel: h => { $('#panel').innerHTML = `<div class="fade-in">${h}</div>`; },
+  setPanel: h => { $('#results').innerHTML = `<div class="fade-in">${h}</div>`; },
   legend: h => { $('#legend').innerHTML = h; },
   onCompany: async ref => {
     const n = nodes.get(ref);
-    if (n && !n.stub && !n.exc) { selected = ref; await showPanel(ref); $('#panel').insertAdjacentHTML('afterbegin', CM.backButton()); return; }
-    mapCtx.setPanel(`${CM.backButton()}<div class="kind">Company</div><h2>${esc(ref)}</h2><p class="soft">Not drawn in this structure (it is one level below a company of it).</p>
-      <button class="btn primary" data-act="center" data-ref="${esc(ref)}">Open its own structure</button>`);
+    if (n && !n.stub && !n.exc) { selected = ref; await showPanel(ref); return; }
+    $('#panel').innerHTML = `<div class="kind">Company</div><h2>${esc(ref)}</h2><p class="soft">Not drawn in this structure (it is one level below a company of it).</p>
+      <button class="btn primary" data-act="center" data-ref="${esc(ref)}">Open its own structure</button>`;
   },
 };
 async function setMode(m, push = true) {
   mode = m;
   document.body.classList.toggle('mapmode', m === 'map');
   for (const b of document.querySelectorAll('#mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === m));
-  $('#mapview').hidden = m !== 'map'; $('#map-tools').hidden = m !== 'map';
+  $('#mapview').hidden = m !== 'map'; $('#map-tools').hidden = m !== 'map'; $('#graph-tools').hidden = m === 'map';
   if (push) { const u = new URL(location.href); if (m === 'map') u.searchParams.set('view', 'map'); else u.searchParams.delete('view'); history.replaceState(null, '', u); }
   if (m === 'map') {
-    if (!focus) { $('#panel').innerHTML = '<p class="soft">Search a company first; its structure is then shown on the map.</p>'; }
-    try { await CM.open(mapCtx); } catch (e) { $('#panel').insertAdjacentHTML('afterbegin', `<p class="problems">The map did not load: ${esc(e.message)}</p>`); }
+    if (!focus) { $('#results').innerHTML = '<p class="soft">Search a company first; its structure is then shown on the map.</p>'; }
+    try { await CM.open(mapCtx); } catch (e) { $('#results').insertAdjacentHTML('afterbegin', `<p class="problems">The map did not load: ${esc(e.message)}</p>`); }
     $('#cx-assets-tb').checked = CM.assetsShown();
   } else {
     CM.close();
     $('#legend').innerHTML = GRAPH_LEGEND;
+    const q = $('#q').value.trim(); if (q) search(q); else if (!focus) intro();   // the left column back to the search results
     if (selected && nodes.get(selected)) showPanel(selected);
     draw(true);
   }

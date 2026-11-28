@@ -28,7 +28,10 @@ function loadLib() {
     const s = document.createElement('script'); s.src = new URL('../vendor/maplibre-gl.js', import.meta.url).href; s.onload = res; s.onerror = () => rej(new Error('the map engine did not load')); document.head.append(s);
   });
 }
-const panelPad = () => innerWidth > 900 ? 492 : 0;
+// the room the two columns take (the results or map list on the left, the company on the right)
+const width = id => { const el = document.getElementById(id); return el && el.getClientRects().length ? el.getBoundingClientRect().width + 32 : 0; };
+export const pads = () => ({left: innerWidth > 1100 ? width('results') : 0, right: innerWidth > 900 ? width('panel') : 0});
+const panelPad = () => pads().left;
 
 // ctx: {el, structure() -> {nodes, edges, focus, selected}, api, esc, setPanel(html), onCompany(ref), legend(html)}
 export async function open(c) {
@@ -36,6 +39,7 @@ export async function open(c) {
   if (!ready) ready = (async () => {
     await loadLib();
     map = createMap(c.el, panelPad());
+    map.setPadding({left: panelPad(), top: 58, right: pads().right, bottom: 0});
     window.cxMap = map;                       // for looking at it from the browser console
     await new Promise(r => map.once('style.load', r));
     theme();
@@ -44,7 +48,7 @@ export async function open(c) {
     map.on('click', click);
     map.on('mousemove', e => { const f = hits(e.point); map.getCanvas().style.cursor = f ? 'pointer' : ''; });
     dark.addEventListener('change', () => { theme(); recolour(); draw(); });
-    addEventListener('resize', () => map.setPadding({left: panelPad(), top: 0, right: 0, bottom: 0}));
+    addEventListener('resize', () => map.setPadding({left: panelPad(), top: 58, right: pads().right, bottom: 0}));
   })();
   await ready;
   map.resize();
@@ -229,7 +233,7 @@ function fitAll() {
   const at = placeOf(focus) ? [placeOf(focus).lon, placeOf(focus).lat] : pts[0];
   pts = pts.filter(p => km(p, at) < 3000);              // far holdings stay on the globe, outside the first view
   const lons = pts.map(p => p[0]), lats = pts.map(p => p[1]);
-  const pad = {left: panelPad() + 40, right: 300, top: 110, bottom: 90};
+  const pad = {left: pads().left + 40, right: pads().right + 40, top: 110, bottom: 90};
   if (pts.length < 2 || Math.max(...lons) - Math.min(...lons) > 150 || Math.max(...lats) - Math.min(...lats) > 70)
     return map.easeTo({center: at, zoom: pts.length < 2 ? 4 : 2.2, padding: pad, duration: 600});
   map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {padding: pad, maxZoom: 7, duration: 600});
@@ -338,8 +342,8 @@ function legend() {
     ${assetsOn ? `<h4 style="margin-top:8px">Their aircraft and ships</h4><div><i></i>registered owner (Wikidata owner for ships)</div><div><i class="dash"></i>flight number only (Wikidata operator)</div>` : ''}`;
 }
 
-// clicks inside the panel that belong to the map view
-document.getElementById('panel').addEventListener('click', e => {
+// clicks inside the map's list (the left column) that belong to the map view
+document.getElementById('results').addEventListener('click', e => {
   if (!shown) return;
   if (e.target.id === 'cx-assets-sw') return setAssets(e.target.checked);
   const b = e.target.closest('[data-cx-back]'); if (b) { sel = null; ring(); ctx.setPanel(listHtml()); return; }
