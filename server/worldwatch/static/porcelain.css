@@ -53,6 +53,7 @@ body.pc-page { margin: 0; min-height: 100vh; color: var(--u-ink); font: 13px/1.4
   background: var(--u-panel); box-shadow: 0 .5px 0 var(--u-line), 0 10px 26px -18px rgb(0 0 0 / .45); color: var(--u-ink); font: 13px/1.2 var(--u-text);
   -webkit-font-smoothing: antialiased; box-sizing: border-box; }
 @media (prefers-color-scheme: light) { .wtb { background: rgb(255 255 255 / .96); } }
+.wtb[hidden] { display: none; }
 .wtb * { box-sizing: border-box; }
 .wtb .wtb-brand { display: flex; align-items: center; gap: 10px; color: var(--u-ink); text-decoration: none !important; flex: none; }
 .wtb-brand svg { width: 28px; height: 28px; display: block; }
@@ -87,7 +88,8 @@ body.pc-page { margin: 0; min-height: 100vh; color: var(--u-ink); font: 13px/1.4
 .wtb-fold[aria-pressed="true"] i::before { background: none; width: 4px; border-right: 1.6px solid currentColor; }
 .wtb-fold.r[aria-pressed="true"] i::before { border-right: 0; border-left: 1.6px solid currentColor; }
 @media (max-width: 1500px) { .wtb-clock { display: none; } }
-@media (max-width: 1240px) { .wtb-wm { display: none; } .wtb-ctx { display: none; } }
+@media (max-width: 1440px) { .wtb-ctx > span:not(.u-seg), .wtb-ctx > b { display: none; } }   /* the page's own switch (Connections) stays */
+@media (max-width: 1240px) { .wtb-wm { display: none; } }
 @media (max-width: 900px) { .wtb-pages a { padding: 8px 8px; } .wtb-search { flex-basis: 140px; } }
 
 /* ---- state dots ---- */

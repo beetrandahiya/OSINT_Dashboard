@@ -737,7 +737,8 @@ $('#find-q')?.addEventListener('input', e => {
     list.hidden = false;
   }, 300);
 });
-$('#find-q')?.addEventListener('focus', loadCountries, {once: true});
+// the country list loads on first focus; whatever was typed meanwhile is searched again once it is there
+$('#find-q')?.addEventListener('focus', () => loadCountries()?.then(() => { const q = $('#find-q'); if (q.value.trim().length >= 2) q.dispatchEvent(new Event('input')); }), {once: true});
 $('#find-list')?.addEventListener('click', e => {
   const li = e.target.closest('li[data-qid], li[data-cc], li[data-layer]'); if (!li) return;
   if (li.dataset.layer) pick({layer: li.dataset.layer, id: li.dataset.id}, true);

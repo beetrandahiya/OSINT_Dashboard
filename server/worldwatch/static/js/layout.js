@@ -131,7 +131,7 @@ function renderWorld() {
   $('#world-src').textContent = '';
   const foot = f ? `<p class="u-hint wt-foot">${f.state !== 'ok' ? `<span class="u-dot ${esc(f.state)}"></span> ` : ''}GDELT Events, machine-coded from news, not verified · two or more outlets · ${esc(fresh(f.fetched))}</p>` : '';
   if (!ctx.on.unrest) { box.innerHTML = '<p class="u-hint">Protests and clashes are switched off. <button class="u-btn" data-layer-on="unrest">Switch on</button></p>'; return; }
-  const rows = u.top?.(6) || [];
+  const rows = u.top?.(innerHeight < 960 ? 4 : 6) || [];   // a short window keeps room for Watch
   if (!rows.length) { box.innerHTML = `<p class="u-hint">${f ? 'No event reported by two or more outlets in the last 24 hours.' : 'Waiting for the first answer.'}</p>`; return; }
   const sel = ctx.picked();
   const html = `<table class="u-dt fx wt"><colgroup><col style="width:24px"><col><col style="width:60px"><col style="width:52px"></colgroup>

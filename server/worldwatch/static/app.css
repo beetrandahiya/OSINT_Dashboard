@@ -838,7 +838,8 @@ body.suite .wt-foot { margin: 6px 0 0; font-size: 10.5px; } body.suite .wt-foot 
 @media (prefers-color-scheme: light) { body.suite .maplibregl-ctrl-bottom-right .maplibregl-ctrl-icon { filter: none; } }
 
 /* sheets and overlays below the bar */
-body.suite .chasebar { top: 70px; background: var(--u-solid); box-shadow: var(--u-shadow); font-family: var(--u-text); }
+body.suite:has(#chasebar) .keystrip { display: none; }   /* the follow bar takes its place */
+body.suite .chasebar { top: 72px; background: var(--u-solid); box-shadow: var(--u-shadow); font-family: var(--u-text); }
 body.suite .chasebar .btn { font: 12px var(--u-text); background: var(--u-chip); border: 0; border-radius: var(--u-r3); color: var(--u-ink); }
 body.suite .banner { top: 70px; font-family: var(--u-text); }
 body.suite #layers-sheet { top: 70px; background: var(--u-solid); color: var(--u-ink); border-radius: 20px; box-shadow: var(--u-shadow), 0 30px 80px -20px rgb(0 0 0 / .5); font-family: var(--u-text); }
@@ -855,6 +856,7 @@ body.suite .prof-card { background: var(--u-solid); color: var(--u-ink); border-
 body.suite .prof-card h2, body.suite .dos-id h2 { font-family: var(--u-head); font-stretch: 112%; font-weight: 640; }
 body.suite .prof-card .pz h3, body.suite .prof-card .dos-eyebrow { font-family: var(--u-text); }
 body.suite .prof-scrim { background: rgb(0 0 0 / .45); }
+body.suite #profile { z-index: 40; }   /* over the top bar, like the other sheets' scrim */
 @media (max-width: 900px) {
   body.suite #rcol { left: 16px; right: 16px; width: auto; top: auto; height: 46%; }
   body.suite .keystrip, body.suite #views, body.suite .seen { display: none; }
