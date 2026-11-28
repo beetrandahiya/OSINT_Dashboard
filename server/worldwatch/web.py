@@ -13,7 +13,7 @@ import httpx
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.gzip import GZipMiddleware
-from starlette.responses import HTMLResponse, JSONResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -1202,9 +1202,22 @@ class Forever(StaticFiles):
         return r
 
 
+# the head of every page: the Footprint icons (light and dark tab icons, .ico for older browsers, the Dock / home-screen
+# picture and the web app manifest); inserted where a page has <!--icons-->
+ICONS = """<link rel="icon" href="/static/brand/icon-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+<link rel="icon" href="/static/brand/icon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/static/brand/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/static/brand/icon-180.png">
+<link rel="manifest" href="/static/brand/manifest.webmanifest">"""
+
+
+async def favicon(request):
+    return FileResponse(STATIC / "brand" / "favicon.ico", headers={"Cache-Control": "public, max-age=86400"})
+
+
 def page(name):
     async def serve(request):
-        html = (STATIC / name).read_text().replace("/static/", f"/s/{VERSION}/")
+        html = (STATIC / name).read_text().replace("<!--icons-->", ICONS).replace("/static/", f"/s/{VERSION}/")
         return HTMLResponse(html, headers={"Cache-Control": "no-store"})
     return serve
 
@@ -1216,15 +1229,18 @@ async def lifespan(app):
     if hit:
         news_window.set_watch(l["name"] for l in hit["body"])
     await collector.start()
-    ais_stream.start()
+    if not config.NO_COLLECT:
+        ais_stream.start()
     yield
-    await ais_stream.stop()
+    if not config.NO_COLLECT:
+        await ais_stream.stop()
     await collector.stop()
     helper.shutdown()
 
 
 app = Starlette(lifespan=lifespan, middleware=[Middleware(GZipMiddleware, minimum_size=2000, compresslevel=6)], routes=[
     Route("/", page("index.html")),
+    Route("/favicon.ico", favicon),
     Route("/feeds", page("feeds.html")),
     Route("/lookup", page("lookup.html")),
     Route("/connections", page("connections.html")),

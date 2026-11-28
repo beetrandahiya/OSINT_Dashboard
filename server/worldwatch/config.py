@@ -6,6 +6,7 @@ DATA = Path(os.environ.get("WW_DATA", Path(__file__).resolve().parents[2] / "dat
 DB_PATH = DATA / "worldwatch.db"
 HOST = os.environ.get("WW_HOST", "127.0.0.1")
 PORT = int(os.environ.get("WW_PORT", "8710"))
+NO_COLLECT = os.environ.get("WW_NO_COLLECT") == "1"   # a server for trying out pages: no fetching, shows the saved data
 
 # Home point for the "around me" feeds (Munich city centre).
 HOME_LAT = float(os.environ.get("WW_LAT", "48.137"))

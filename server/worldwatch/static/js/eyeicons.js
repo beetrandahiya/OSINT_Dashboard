@@ -6,7 +6,9 @@
 import G from './glyphs.js';
 import {look} from './look.js';
 
-export const eyeOn = () => look.theme === 'eye';
+export const eyeOn = () => look.theme !== 'apple';        // the 147-symbol set: World Watch and God's eye
+export const denseOn = () => look.theme === 'eye';       // God's eye's own layout (one column on the right)
+export const suiteOn = () => look.theme === 'suite';     // World Watch's layout (a column on each side)
 
 // broadcast ICAO type code -> aircraft symbol (only real codes: the descriptive "codes" text of vip / mil_generic /
 // ground is not a code list)

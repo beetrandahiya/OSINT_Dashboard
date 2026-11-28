@@ -50,7 +50,7 @@ export default {
       ['interpolate', ['linear'], ['zoom'], 6, 0.36, 9, 0.5, 13, 0.7], {filter: ['all', ['==', ['geometry-type'], 'Point'], ['has', 'k']], minzoom: 6});
     eyeImages(map, dark); eyeSwap(map, ['ww-front-eye'], ['ww-front-dot', 'ww-front-label']);
     // God's eye: no orange or amber; the occupied area and the change rings in rose
-    if (document.documentElement.dataset.theme === 'eye') { map.setPaintProperty('ww-front-change', 'circle-stroke-color', '#ff8fa3'); map.setPaintProperty('ww-front-fill', 'fill-color', ['match', ['get', 'kind'], 'occupied', '#ff3b5c', dark ? '#aeaeb2' : '#8e8e93']); map.setPaintProperty('ww-front-line', 'line-color', ['match', ['get', 'kind'], 'occupied', '#ff3b5c', dark ? '#aeaeb2' : '#8e8e93']); }
+    if (document.documentElement.dataset.theme !== 'apple') { map.setPaintProperty('ww-front-change', 'circle-stroke-color', '#ff8fa3'); map.setPaintProperty('ww-front-fill', 'fill-color', ['match', ['get', 'kind'], 'occupied', '#ff3b5c', dark ? '#aeaeb2' : '#8e8e93']); map.setPaintProperty('ww-front-line', 'line-color', ['match', ['get', 'kind'], 'occupied', '#ff3b5c', dark ? '#aeaeb2' : '#8e8e93']); }
   },
   onData(feed, x) {
     d = x.payload; info = x; byKey = new Map();

@@ -89,7 +89,9 @@ class Collector:
                 st.saved_at, st.saved_version = time.time(), saved["version"]
         self._client = httpx.AsyncClient(timeout=httpx.Timeout(30, connect=10), follow_redirects=True,
                                          headers={"User-Agent": config.USER_AGENT, "Accept-Encoding": "gzip"})
-        for i, st in enumerate(s for s in self.states.values() if s.feed.fetch):
+        # WW_NO_COLLECT=1: a second server for trying out pages shows what the first one saved and fetches nothing
+        # (two collectors would ask every upstream service twice)
+        for i, st in enumerate(s for s in self.states.values() if s.feed.fetch and not config.NO_COLLECT):
             self._tasks.append(asyncio.create_task(self._run(st, first_delay=i * 0.6)))
         self._tasks.append(asyncio.create_task(self._encode_saved()))
 

@@ -114,7 +114,7 @@ const GROUNDS = {
 let groundNow = null;
 // look: {theme, ground}. Returns true when the place names need repainting (photo under them or not).
 export function setGround(map, g, theme, dark) {
-  baseMode = g === 'outline' ? 'outline' : theme === 'eye' ? 'eye' : 'apple';
+  baseMode = g === 'outline' ? 'outline' : theme !== 'apple' ? 'eye' : 'apple';
   const key = g + '|' + theme + '|' + (dark ? 1 : 0);
   if (key === groundNow) return;
   groundNow = key;
@@ -126,7 +126,7 @@ export function setGround(map, g, theme, dark) {
   const parts = GROUNDS[g] || [];
   groundPhoto = parts.length > 0;
   if (map.getLayer('ww-relief')) map.setLayoutProperty('ww-relief', 'visibility', groundPhoto ? 'none' : 'visible');
-  const eye = theme === 'eye';
+  const eye = theme !== 'apple';
   parts.forEach((p, i) => {
     map.addSource('ww-ground-' + i, {type: 'raster', tiles: [p.tiles], tileSize: 256, maxzoom: p.maxzoom, attribution: p.attribution});
     const paint = {'raster-fade-duration': 0};   // no fade: each fading tile kept the whole map redrawing
