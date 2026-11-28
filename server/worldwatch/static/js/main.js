@@ -303,7 +303,7 @@ function renderList() {
   const t = now(), rows = [];
   // World Watch's "Now" list shows by default only what is in view (layout.js); everywhere else it is every row
   const inView = layout.listScope() === 'view' ? layout.inViewTest() : null;
-  for (const l of CHIPS) if (on[l.id] && got.has(l.id)) for (const r of l.rows()) { if (inView) { const at = l.locate(r.id); if (at && !inView(at)) continue; } rows.push({...r, layer: l}); }
+  for (const l of CHIPS) if (on[l.id] && got.has(l.id)) for (const r of l.rows()) { if (inView) { const at = r.at || l.locate(r.id); if (at && !inView(at)) continue; }   // rows may carry their place (news: ~600 rows, a search each) rows.push({...r, layer: l}); }
   const coming = rows.filter(r => r.time > t).sort((a, b) => a.time - b.time);
   const past = rows.filter(r => r.time <= t).sort((a, b) => b.time - a.time || (b.order ?? 0) - (a.order ?? 0));
   const li = r => `<li role="option" tabindex="0" data-layer="${r.layer.id}" data-id="${esc(r.id)}" aria-selected="${picked?.layer === r.layer.id && picked.id === r.id}" style="--c:${r.layer.color[+dark.matches]}">

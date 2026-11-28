@@ -63,7 +63,8 @@ body.pc-page { margin: 0; min-height: 100vh; color: var(--u-ink); font: 13px/1.4
 .wtb-pages a:hover { color: var(--u-ink); }
 .wtb-pages a[aria-current="page"] { background: var(--u-solid); color: var(--u-ink); box-shadow: 0 0 0 .5px var(--u-line2), 0 1px 3px rgb(0 0 0 / .18); }
 .wtb-ctx { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--u-ink3); white-space: nowrap; overflow: hidden; }
-.wtb-ctx b { color: var(--u-ink); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.wtb-ctx > * { flex: none; }
+.wtb-ctx b { color: var(--u-ink); font-weight: 700; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 3ch; }
 .wtb-ctx .seg { margin-left: 8px; }
 .wtb-search { margin-left: auto; position: relative; flex: 0 1 300px; min-width: 160px; }
 .wtb-search input { width: 100%; height: 34px; border: 0; border-radius: 17px; background: var(--u-chip); color: var(--u-ink); padding: 0 14px 0 34px; font: 13px var(--u-text); outline: none;
@@ -103,7 +104,7 @@ body.pc-page { margin: 0; min-height: 100vh; color: var(--u-ink); font: 13px/1.4
 .ph > b, .ph > h2, .ph > h3 { font: 640 15.5px/1.2 var(--u-head); font-stretch: 112%; white-space: nowrap; margin: 0; }
 .ph > span { font-size: 11.5px; color: var(--u-ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ph .src, .u-src { margin-left: auto; font-size: 10.5px; color: var(--u-ink3); white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
-.ph2 { font: 600 11px/1.3 var(--u-text); letter-spacing: .05em; color: var(--u-ink2); margin: 12px 0 6px; text-transform: uppercase; }
+.ph2, .pc-page .ph2 { font: 600 11px/1.3 var(--u-text); font-stretch: normal; letter-spacing: .05em; color: var(--u-ink2); margin: 12px 0 6px; text-transform: uppercase; }
 .ph2 span { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--u-ink3); margin-left: 6px; }
 .u-small { font-size: 12px; color: var(--u-ink2); line-height: 1.45; margin: 0; }
 .u-hint { font-size: 11px; color: var(--u-ink3); margin: 10px 0 0; line-height: 1.4; }

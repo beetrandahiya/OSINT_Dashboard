@@ -4,7 +4,9 @@ A personal live view of the world from free public feeds. Real data only: every 
 source, when it was fetched, and the source's own timestamp.
 
 The app is the map at `/`; beside it are Connections (`/connections`, who owns what), Investigate
-(`/lookup`, consented footprint cases) and a full report on every feed (`/feeds`).
+(`/lookup`, consented footprint cases) and Sources (`/feeds`, every feed, its last tries and which keys are set).
+All four share one top bar and one look ("World Watch": the photo Earth with see-through panels; light and dark
+follow the system). The earlier looks of the map page, God's eye and Apple Maps, can still be chosen in Settings.
 
 ## Run it
 
@@ -46,7 +48,8 @@ echo "YOUR-KEY" > ../data/aisstream-key.txt
 
 Other settings (environment variables, see `server/worldwatch/config.py`): `WW_HOST=0.0.0.0` to reach the
 map from another device (for example over Tailscale), `WW_PORT`, `WW_DATA` (data folder), `WW_LAT` / `WW_LON`
-(home point, Munich by default).
+(home point, Munich by default), `WW_NO_COLLECT=1` (a second server for trying out pages: it fetches nothing
+and shows what the first one saved, so outside services are not asked twice).
 
 ## What it fetches
 

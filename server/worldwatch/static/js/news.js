@@ -91,7 +91,7 @@ export default {
   count: () => places.length,
   rows() {
     return places.filter(p => p.outlets >= LIST_MIN_OUTLETS).map(p => ({
-      id: p.place, time: p.last, order: p.outlets, badge: String(p.outlets), strong: p.outlets >= 12,
+      id: p.place, at: [p.lon, p.lat], time: p.last, order: p.outlets, badge: String(p.outlets), strong: p.outlets >= 12,
       title: p.articles[0]?.title || '', thumb: img(p.articles.find(a => a.image)?.image),
       meta: `${short(p)} · ${p.outlets} outlets · ${local(p.last)}`}));
   },
