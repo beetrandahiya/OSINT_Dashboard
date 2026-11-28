@@ -1,0 +1,114 @@
+/* The Sources page (/feeds), direction A (mock-up approved 28 Nov 2026): a row of totals, the feeds in two tables
+   grouped by kind, the selected feed on the right. Built on porcelain.css; only what that file has no part for is here.
+   Two table columns from 1660 px: below that a feed name column gets under ~140 px at the mock-up's column widths. */
+:root { --sx-pnl: #ffffff; --sx-side: 440px; }
+@media (prefers-color-scheme: dark) { :root { --sx-pnl: #0c0c0e; } }
+
+/* the page fills the window below the top bar; tables and the side panel scroll inside themselves */
+.sx { position: fixed; inset: 58px 0 0 0; padding: 16px; display: grid; gap: 10px;
+  grid-template-columns: minmax(0, 1fr) var(--sx-side); grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "sum side" "a side"; }
+.sx > #tB { display: none; }
+@media (min-width: 1660px) {
+  .sx { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--sx-side); grid-template-areas: "sum sum side" "a b side"; }
+  .sx > #tB { display: block; }
+  .sx.wide > #tA { grid-column: 1 / span 2; }      /* a search left nothing for the right table */
+  .sx.wide > #tB { display: none; }
+}
+@media (max-width: 1400px) { :root { --sx-side: 400px; } }
+
+/* totals: state tiles filter the tables, the rest are numbers from the collector log */
+.sx-sum { grid-area: sum; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; }
+.sx-tile { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 74px; padding: 12px 13px 10px; text-align: left;
+  border: 0; font: inherit; color: var(--u-ink); min-width: 0; }
+.sx-tile b { font: 400 clamp(17px, 1.3vw, 24px)/1.05 var(--u-text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1400px) { .sx-tile { padding: 10px 10px 9px; } }
+@media (max-width: 1499px) { .sx-tile .w { display: none; } }
+.sx-tile span { font-size: 11.5px; line-height: 1.25; color: var(--u-ink2); min-width: 0; }    /* may wrap in narrow windows */
+.sx-tile span .u-dot { margin-right: 6px; vertical-align: 1px; }
+button.sx-tile { cursor: pointer; }
+button.sx-tile:hover { box-shadow: var(--u-shadow), inset 0 0 0 1px var(--u-line2); }
+button.sx-tile[aria-pressed="true"] { box-shadow: var(--u-shadow), inset 0 0 0 1.5px var(--u-sel); }
+.sx-tile[hidden] { display: none; }
+.sx-down { grid-column: 1 / -1; padding: 10px 14px; border-radius: var(--u-r2); font-size: 12.5px; line-height: 1.4;
+  background: color-mix(in srgb, var(--u-fail) 16%, var(--sx-pnl)); color: var(--u-fail); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--u-fail) 40%, transparent); }
+.sx-down[hidden] { display: none; }
+
+/* the feed tables: opaque so the sticky header can cover the rows scrolling under it */
+.sx-tab { grid-area: a; overflow-y: auto; padding: 0 12px 12px; background: var(--sx-pnl); scrollbar-width: thin; scrollbar-color: var(--u-line2) transparent; }
+#tB.sx-tab { grid-area: b; }
+.sx-tab table.u-dt { font-size: 12px; }
+.sx-tab thead th { position: sticky; top: 0; z-index: 1; background: var(--sx-pnl); padding: 13px 5px 7px; box-shadow: inset 0 -.5px 0 var(--u-line); }
+.sx-tab .u-dt td { padding: 3px 5px; line-height: 15px; }
+.sx-tab tr.sx-g th { font: 600 11px/1.3 var(--u-text); letter-spacing: .05em; text-transform: uppercase; color: var(--u-ink); padding: 14px 5px 5px; border-top: 0; text-align: left; }
+.sx-tab tbody:first-of-type tr.sx-g th { padding-top: 9px; }
+.sx-tab col.c-st { width: 88px; } .sx-tab col.c-fe { width: 57px; } .sx-tab col.c-da { width: 90px; } .sx-tab col.c-it { width: 56px; }
+.sx-tab col.c-sz { width: 56px; } .sx-tab col.c-ev { width: 54px; } .sx-tab col.c-24 { width: 60px; }
+@media (max-width: 1659px) {      /* one wide table: more room for labels and long numbers */
+  .sx-tab col.c-st { width: 96px; } .sx-tab col.c-fe { width: 62px; } .sx-tab col.c-da { width: 104px; } .sx-tab col.c-it { width: 72px; }
+  .sx-tab col.c-sz { width: 64px; } .sx-tab col.c-ev { width: 66px; } .sx-tab col.c-24 { width: 62px; }
+}
+.sx-tab td.st { color: var(--u-ink2); } .sx-tab td.st .u-dot { margin-right: 6px; }
+.sx-tab td .fn { color: var(--u-ink); } .sx-tab td .fs { color: var(--u-ink3); margin-left: 7px; }
+.sx-tab td .lbl { color: var(--u-ink3); font-size: 11px; }
+.sx-tab td .bad, .sx-side .bad { color: var(--u-fail); }
+.sx-tab tbody tr.st-failing td { background: color-mix(in srgb, var(--u-fail) 9%, transparent); }
+.sx-tab tbody tr.st-late td { background: color-mix(in srgb, var(--u-late) 10%, transparent); }
+.sx-tab tbody tr.st-failing[data-pick]:hover td { background: color-mix(in srgb, var(--u-fail) 15%, transparent); }
+.sx-tab tbody tr.st-late[data-pick]:hover td { background: color-mix(in srgb, var(--u-late) 16%, transparent); }
+.sx-tab tbody tr.st-notset td, .sx-tab tbody tr.st-request td,
+.sx-tab tbody tr.st-notset td .fn, .sx-tab tbody tr.st-request td .fn { color: var(--u-ink3); }
+/* the selected row: porcelain draws its top and bottom line; the ends close the outline, and a tint stays visible */
+.sx-tab tr.sel td:first-child { box-shadow: inset 1px 1px 0 var(--u-sel), inset 0 -1px 0 var(--u-sel); }
+.sx-tab tr.sel td:last-child { box-shadow: inset -1px 1px 0 var(--u-sel), inset 0 -1px 0 var(--u-sel); }
+.sx-tab tr.sel.st-failing td { background: color-mix(in srgb, var(--u-fail) 14%, transparent); }
+.sx-tab tr.sel.st-late td { background: color-mix(in srgb, var(--u-late) 15%, transparent); }
+.sx-tab tr[data-pick]:focus-visible { outline: 2px solid var(--u-ink); outline-offset: -2px; }
+.sx-tab .u-hint { max-width: 80ch; }
+.sx-empty { padding: 18px 5px; color: var(--u-ink3); font-size: 12.5px; }
+.sx-wait { padding: 14px 2px; }
+
+/* the selected feed */
+.sx-side { grid-area: side; align-self: start; max-height: 100%; padding: 14px 16px 14px; }
+.sx-side .u-eyebrow { text-transform: uppercase; }
+/* porcelain's ".pc-page h3 { margin: 0 }" and its heading font outrank .ph2 on an h3: put the section-heading look back */
+.sx-side h3.ph2 { font: 600 11px/1.3 var(--u-text); letter-spacing: .05em; margin: 16px 0 6px; color: var(--u-ink2); }
+.sx-side .u-title { overflow-wrap: anywhere; }
+.sx-side .sx-line { margin-top: 3px; }
+.sx-side .u-chip.red { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; border-radius: 8px; font-size: 11px; padding: 3px 8px; }
+.sx-side .u-kv b { font-size: 18px; }
+.sx-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; margin: 10px 0 0; font-size: 11.5px; }
+.sx-dl dt { color: var(--u-ink3); } .sx-dl dd { margin: 0; color: var(--u-ink2); overflow-wrap: anywhere; }
+.sx-side table.u-dt { font-size: 11.5px; }
+.sx-side .u-dt td { padding: 3px 5px; line-height: 15px; }
+.sx-tries td.when { color: var(--u-ink3); font-variant-numeric: tabular-nums; }
+.sx-tries td.what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-tries tr.no td.what { color: var(--u-ink2); }
+.sx-keys td { vertical-align: top; }
+.sx-keys td.ks { white-space: nowrap; color: var(--u-ink2); width: 66px; }
+.sx-keys td.ks .u-dot { margin-right: 5px; }
+.sx-keys td.kn { width: 132px; }
+.sx-keys td.kn small { font-family: var(--u-mono); font-size: 10px; }
+.sx-keys td.ku { color: var(--u-ink2); }
+.sx-keys tr.on td.ks { color: var(--u-live); }
+.sx-side p.u-small + p.u-small { margin-top: 6px; }
+.sx-side .sx-note { margin-top: 10px; }
+.sx-side .sx-src { margin-top: 8px; font-size: 12px; }
+.sx-side .sx-foot { border-top: .5px solid var(--u-line); padding-top: 8px; margin-top: 12px; }
+
+/* the top bar's search: no native search-field look (Safari draws its own) */
+.wtb-search input { -webkit-appearance: none; appearance: none; }
+.wtb-search input::-webkit-search-decoration { -webkit-appearance: none; }
+.wtb .wtb-feeds { font: 13px var(--u-text); }
+/* the context as one line that ends in an ellipsis (porcelain lets a lone <b> in the bar shrink to nothing) */
+.sx-ctx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+@media (max-width: 1599px) { .sx-ctx .d { display: none; } }
+
+.sx-noscript { position: fixed; top: 80px; left: 16px; right: 16px; }
+
+/* narrow windows (not a target): one column, the page scrolls */
+@media (max-width: 960px) {
+  .sx { position: static; margin-top: 58px; display: flex; flex-direction: column; }
+  .sx-tab, .sx-side { max-height: none; overflow: visible; }
+  .sx-tab thead th { top: 58px; }
+}
