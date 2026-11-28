@@ -69,6 +69,8 @@ const hotspots = {
     pulse();
   },
   count: () => d.hotspots.length,
+  watch: () => d.hotspots.length ? {glyph: 'hotspot', title: d.hotspots.length === 1 ? 'Hotspot' : `${d.hotspots.length} hotspots`, time: Math.max(...d.hotspots.map(h => h.last)), src: 'worked out here',
+    html: d.hotspots.slice(0, 4).map(h => `<b>${esc(place(h))}</b> <em>${h.kinds} kinds of signal</em>`).join('; ') + '.', pick: hid(d.hotspots[0], 0)} : null,
   rows: () => d.hotspots.map((h, i) => ({id: hid(h, i), time: h.last, badge: String(h.kinds), strong: true,
     title: `Hotspot: ${place(h)} · ${h.families.map(f => (d.families[f] || f).split(' (')[0].toLowerCase()).join(', ')}`,
     meta: `${h.signals.length} signals within ${d.radius_km} km · ${ago(h.last)}`})),

@@ -44,6 +44,14 @@ export default {
       {type: 'Feature', geometry: {type: 'Point', coordinates: [q.lon, q.lat]}, properties: {id: q.id, mag: q.mag, eye: quakeEye(q)}}))});
   },
   count: () => quakes.length,
+  watch() {
+    if (!info) return null;
+    const day = Date.now() / 1000 - 86400, big = quakes.filter(q => (q.mag ?? 0) >= 5 && q.time >= day).sort((a, b) => b.mag - a.mag);
+    const test = quakes.filter(q => nearTestSite(q.lon, q.lat));
+    return {glyph: 'quake_m', title: 'Earthquakes', time: info.data_time || info.fetched, src: 'USGS',
+      html: (big.length ? `${big.length} of M5 or more in 24 h: ${big.slice(0, 4).map(q => `M${mag(q)} ${esc((q.place || '').replace(/^.* of /, ''))}`).join('; ')}${big.length > 4 ? '…' : ''}.` : 'None of M5 or more in the last 24 hours.')
+        + (test.length ? ` ${test.length} near a nuclear test site.` : ''), pick: big[0]?.id || null};
+  },
   rows() {
     // a quake near a nuclear test site is listed whatever its size, with the site named
     return quakes.filter(q => (q.mag ?? 0) >= LIST_MIN_MAG || nearTestSite(q.lon, q.lat)).map(q => ({

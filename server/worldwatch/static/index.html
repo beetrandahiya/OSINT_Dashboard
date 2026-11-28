@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>World Watch</title>
+<!--icons-->
 <link rel="stylesheet" href="/static/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="/static/porcelain.css">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
@@ -17,6 +19,27 @@
   <div class="tb-right"></div>
 </header>
 <nav id="views" class="glass" aria-label="Views of the globe"></nav>
+
+<!-- World Watch layout (theme "suite", layout.js): a top bar, a column on each side, the views button, the key strip.
+     The existing parts (search, feeds, card, list, tiles, Munich, map shape, 3D) are moved into these places. -->
+<header id="wtb" class="wtb" hidden></header>
+<aside id="lcol" class="ucol l" hidden aria-label="The world now">
+  <section class="pnl" id="p-world">
+    <div class="ph" id="world-head"><b id="world-title">World</b><span id="world-sub">unrest, 24 h</span><span class="src" id="world-src"></span></div>
+    <div id="world-top"></div>
+  </section>
+  <section class="pnl pc-scroll" id="p-watch"><div class="ph"><b>Watch</b><span>standing situations</span></div><div id="watch"></div></section>
+  <section class="pnl" id="p-markets"><div class="ph"><b>Markets</b><span>delayed, unofficial</span><span class="src">Yahoo, CoinGecko</span></div><table class="u-dt fx mk2" id="mk-table"></table><div id="mk-sky"></div></section>
+</aside>
+<aside id="rcol" class="ucol r" hidden aria-label="Selected, in view, layers">
+  <section class="pnl" id="p-now"><div class="ph"><b>Now</b><span id="now-sub">in this view</span><span class="src"><span class="u-seg" id="now-scope"><button data-scope="view" aria-pressed="true">In view</button><button data-scope="all" aria-pressed="false">Everywhere</button></span></span></div></section>
+  <section class="pnl" id="p-tiles"></section>
+</aside>
+<div id="keystrip" class="keystrip" hidden></div>
+<div id="vbar" class="vbar" hidden><button class="vbtn" id="vbtn" aria-expanded="false" aria-controls="views"><span class="vic" aria-hidden="true"></span>Views <b id="vname">Map</b><span class="vchev" aria-hidden="true"></span></button></div>
+<div id="seen" class="seen" hidden></div>
+<button class="u-handle l" id="handle-l" hidden aria-label="Show the left panel"><i></i></button>
+<button class="u-handle r" id="handle-r" hidden aria-label="Show the right panel"><i></i></button>
 
 <aside class="glass sidebar" id="sidebar">
   <header class="side-head">

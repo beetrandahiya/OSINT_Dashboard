@@ -4,7 +4,8 @@ import {loadFlags} from './flags.js';
 import {createMap, paintBase, paintSky, setGlobe, setPhoto, set3D, paint3D, is3D, setGround} from './map.js';
 import {look, ground, openSettings, closeSettings} from './look.js';
 import * as dense from './dense.js';
-import {eyeOn, glyphSvg, themeHidden} from './eyeicons.js';
+import * as layout from './layout.js';
+import {eyeOn, denseOn, suiteOn, glyphSvg, themeHidden} from './eyeicons.js';
 import news from './news.js';
 import navwarn from './navwarn.js';
 // import maxarLayer from './maxar.js';   // disaster imagery: off for now, see CHIPS
@@ -53,7 +54,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
   // the bar sits on the top edge of the panel being looked at: an open dossier, else the card, else the sidebar
   const place = () => {
     const vis = el => el && !el.hidden && el.offsetParent !== null && el.getBoundingClientRect().height > 0;
-    const t = [document.querySelector('#profile:not([hidden]) .prof-card'), document.getElementById('detail'), document.getElementById('sidebar')].find(vis);
+    const t = [document.querySelector('#profile:not([hidden]) .prof-card'), document.getElementById('detail'), document.getElementById('sidebar'), document.getElementById('p-now')].find(vis);
     if (!t) return;
     const r = t.getBoundingClientRect(), inset = 14;            // stay inside the panel's rounded corners
     Object.assign(bar.style, {left: r.left + inset + 'px', top: r.top + 1 + 'px', width: Math.max(0, r.width - inset * 2) + 'px'});
@@ -98,8 +99,10 @@ function minimiser(btnId, panelId, key, then) {
 const sidePad = () => innerWidth > 900 && !$('#sidebar').classList.contains('min') && !eyeOn() ? SIDEBAR_SPACE : 0;
 // God's eye (Dense layout): the column is on the right; the map centres on what is left of it
 const DENSE_COL = 536;
-const rightPad = () => innerWidth > 900 && eyeOn() && !$('#sidebar').classList.contains('min') ? DENSE_COL : 0;
-const repad = () => { if (mapRef && !chase) mapRef.easeTo({padding: {...mapRef.getPadding(), left: sidePad(), right: rightPad()}, duration: calm.matches ? 0 : 250}); };
+const rightPad = () => innerWidth > 900 && denseOn() && !$('#sidebar').classList.contains('min') ? DENSE_COL : 0;
+// World Watch: a column on each side (each can fold away) and the top bar (layout.js)
+const pads = () => suiteOn() ? layout.pads() : {left: sidePad(), right: rightPad(), top: 0};
+const repad = () => { if (mapRef && !chase) mapRef.easeTo({padding: {...mapRef.getPadding(), ...pads()}, duration: calm.matches ? 0 : 250}); };
 let mapRef = null;
 minimiser('side-mini', 'sidebar', 'ww-min-side', () => repad());
 minimiser('markets-mini', 'marketsbar', 'ww-min-markets');
@@ -134,8 +137,9 @@ function repaint() {
   paintSky(map, dark.matches);
   paint3D(map, dark.matches);
   for (const l of LAYERS) l.paint(map, dark.matches);
-  map.setPaintProperty('ww-pick', 'circle-stroke-color', eyeOn() ? '#ff3b5c' : dark.matches ? '#ffffff' : '#000000');
-  map.setPaintProperty('ww-pick', 'circle-stroke-width', eyeOn() ? 1.3 : 2.5);
+  // the selection ring: ink (white on dark, black on light) in World Watch and Apple Maps, a rose hairline in God's eye
+  map.setPaintProperty('ww-pick', 'circle-stroke-color', denseOn() ? '#ff3b5c' : dark.matches ? '#ffffff' : '#000000');
+  map.setPaintProperty('ww-pick', 'circle-stroke-width', denseOn() ? 1.3 : suiteOn() ? 1.6 : 2.5);
 }
 
 function show(layer) {
@@ -210,7 +214,7 @@ function redraw() {
   if (frame) return;
   frame = requestAnimationFrame(() => {
     frame = 0;
-    renderChips(); renderList();
+    renderChips(); renderList(); layout.render();
     if (picked && changed.has(picked.layer)) refreshPick();   // other layers' answers leave the open card alone
     changed.clear();
   });
@@ -251,13 +255,16 @@ map.on('load', () => {
   setInterval(() => { if (picked && byId[picked.layer].moving && !document.hidden) ring(); }, 200);
   ready = true;
   dense.init({map, CHIPS, on, toggle: id => toggleLayer(id), ensureOn: id => toggleLayer(id, true), status: () => status, dark: () => dark.matches, shape: g => shape(g), repad});
+  layout.init({map, CHIPS, byId, on, status: () => status, dark: () => dark.matches, repad, toggle: (id, want) => toggleLayer(id, want),
+    pick: p => pick(p, true), picked: () => picked, renderList: force => { if (force) listHtml = null; renderList(); }});
+  map.setPadding({...map.getPadding(), ...pads()});
   renderChips();
   schedule();   // first downloads (status may not have answered yet: then every feed a switched-on layer uses)
 });
 dark.addEventListener('change', () => ready && repaint());
 // Settings sheet: theme, ground, palette, motion (look.js); a change of look repaints the map's ground and colours
 $('#settings-btn').onclick = () => openSettings();
-document.addEventListener('ww-look', () => { dense.apply(); chipsHtml = null; if (ready) repaint(); renderChips(); legend(); });
+document.addEventListener('ww-look', () => { dense.apply(); layout.apply(); chipsHtml = null; if (ready) repaint(); renderChips(); legend(); repad(); });
 
 // ---- layer chips: each one shows and hides a layer, and says how many items it holds ----
 let chipsHtml = '';
@@ -281,7 +288,7 @@ function toggleLayer(id, want) {
   if (on[l.id] && got.has(l.id)) try { l.render(map); } catch (err) { console.error(err); }
   if (on[l.id]) for (const feed of Object.keys(l.feeds)) if (!held[feed] || (status && status.feeds.find(f => f.name === (VIEW_OF[feed] || feed))?.version !== versionAt[feed])) { loadedAt[feed] = -Infinity; }
   if (on[l.id]) schedule();
-  renderChips(); renderList(); legend(); dense.refreshSheet();
+  renderChips(); renderList(); legend(); dense.refreshSheet(); layout.render();
   if (picked?.layer === l.id && !on[l.id]) pick(null);
 }
 dark.addEventListener('change', renderChips);
@@ -294,7 +301,9 @@ document.addEventListener('ww-flags', () => { if (ready) renderDetail(true); });
 // ---- the list: what is coming up first, then the newest things across the layers that are switched on ----
 function renderList() {
   const t = now(), rows = [];
-  for (const l of CHIPS) if (on[l.id] && got.has(l.id)) for (const r of l.rows()) rows.push({...r, layer: l});
+  // World Watch's "Now" list shows by default only what is in view (layout.js); everywhere else it is every row
+  const inView = layout.listScope() === 'view' ? layout.inViewTest() : null;
+  for (const l of CHIPS) if (on[l.id] && got.has(l.id)) for (const r of l.rows()) { if (inView) { const at = l.locate(r.id); if (at && !inView(at)) continue; } rows.push({...r, layer: l}); }
   const coming = rows.filter(r => r.time > t).sort((a, b) => a.time - b.time);
   const past = rows.filter(r => r.time <= t).sort((a, b) => b.time - a.time || (b.order ?? 0) - (a.order ?? 0));
   const li = r => `<li role="option" tabindex="0" data-layer="${r.layer.id}" data-id="${esc(r.id)}" aria-selected="${picked?.layer === r.layer.id && picked.id === r.id}" style="--c:${r.layer.color[+dark.matches]}">
@@ -314,7 +323,7 @@ function renderList() {
   // would load and decode again)
   if (listParts && parts.length && parts.length === listParts.length && list.children.length === parts.length) {
     for (let i = 0; i < parts.length; i++) if (parts[i] !== listParts[i]) { const t = document.createElement('template'); t.innerHTML = parts[i]; list.children[i].replaceWith(t.content); }
-  } else list.innerHTML = html || '<li class="empty">Nothing to list for the layers that are switched on.</li>';
+  } else list.innerHTML = html || `<li class="empty">${inView ? 'Nothing from the layers that are on is in this view. Move the map, or show everywhere.' : 'Nothing to list for the layers that are switched on.'}</li>`;
   listHtml = html; listParts = parts;
 }
 let listHtml = null, listParts = null, listAll = false;
@@ -336,6 +345,7 @@ function pick(p, fly = false) {
   for (const l of LAYERS) l.select?.(p && p.layer === l.id ? p.id : null);
   document.querySelectorAll('#list li[data-id]').forEach(li => li.setAttribute('aria-selected', !!p && li.dataset.layer === p.layer && li.dataset.id === String(p.id)));
   renderDetail();
+  layout.render();
   document.dispatchEvent(new Event('ww-place'));
   const at = ring();
   if (at && fly) map.easeTo({center: at, zoom: Math.max(map.getZoom(), 3.2), offset: chase ? [0, 0] : freeOffset(), duration: calm.matches ? 0 : 900});   // into the part no panel covers
@@ -455,7 +465,7 @@ function project() {
   $('#globe').title = chase && userGlobe ? 'The globe comes back when you stop following' : '';
   if (want === (map.getProjection?.()?.type === 'globe')) return;
   setGlobe(map, want);
-  setTimeout(() => { for (const l of LAYERS) l.shape?.(map); ring(); }, 60);
+  setTimeout(() => { for (const l of LAYERS) l.shape?.(map); ring(); document.dispatchEvent(new Event('ww-view')); }, 60);
 }
 function shape(globe, save = true) {
   userGlobe = globe; lent = false;
@@ -503,8 +513,8 @@ function freeArea() {
   const cv = map.getCanvas().getBoundingClientRect(), pad = {top: 0, bottom: 0, left: 0, right: 0};
   const side = $('#sidebar'), card = $('#detail');
   // a panel on the left half takes the left side, one on the right half the right side (Apple Maps: sidebar left, card
-  // right; God's eye: both in the column on the right)
-  for (const el of [side, card]) {
+  // right; God's eye: both in the column on the right; World Watch: a column on each side)
+  for (const el of [side, card, $('#lcol'), $('#rcol')]) {
     if (!visibleEl(el)) continue;
     const r = el.getBoundingClientRect(); if (r.height <= 120) continue;
     if (r.left + r.width / 2 < cv.left + cv.width / 2) pad.left = Math.max(pad.left, r.right - cv.left); else pad.right = Math.max(pad.right, cv.right - r.left);
@@ -644,6 +654,8 @@ function renderFeeds() {
   if ($('#banner').hidden !== !down) $('#banner').hidden = !down;
   if (down) $('#banner').textContent = lastAnswer ? `The World Watch server stopped answering ${ago(lastAnswer / 1000, Date.now() / 1000)}. Everything on screen is from before that.` : 'The World Watch server is not answering.';
   if (!status) return;
+  layout.render();     // feed states and ages in the World Watch columns
+  if (layout.feeds(status, down) && $('#feeds-body').hidden) return;   // World Watch's pill words come from suite.js
   const f = status.feeds, bad = f.filter(x => x.state === 'failing'), late = f.filter(x => x.state === 'late'), wait = f.filter(x => x.state === 'waiting');
   const unset = wait.filter(x => /^not set up/.test(x.note || '')).length;   // optional keys the owner has not added: they will never "start"
   const ok = f.length - bad.length - late.length - wait.length;
@@ -654,7 +666,7 @@ function renderFeeds() {
     : late.length ? `${late.length} of ${f.length} feeds late`
     : wait.length > unset ? `${ok} of ${f.length} feeds in, ${wait.length - unset} starting` + (unset ? `, ${unset} not set up` : '')
     : unset ? `${ok} of ${f.length} feeds current, ${unset} not set up` : `All ${f.length} feeds current`;
-  if ($('#feeds-sum').textContent !== sum) $('#feeds-sum').textContent = sum;
+  if (!suiteOn() && $('#feeds-sum').textContent !== sum) $('#feeds-sum').textContent = sum;
   if ($('#feeds-body').hidden) return;
   const n = now();
   $('#feeds-body').innerHTML = '<ul>' + f.map(x => {
@@ -677,7 +689,9 @@ function place(to) {
   where = to;
   const m = to === 'munich';
   $('#world').setAttribute('aria-pressed', !m); $('#home').setAttribute('aria-pressed', m);
-  $('#list').hidden = m; $('#munich').hidden = !m;
+  if (!suiteOn()) $('#list').hidden = m;   // World Watch keeps the list; Munich takes the left column instead
+  $('#munich').hidden = !m;
+  layout.setWhere(to);
   munich.show(m);
   const ease = {duration: calm.matches ? 0 : 1200};
   // the world view to come back to is the map as it was before a follow, not the chase camera's close, tilted view

@@ -50,6 +50,15 @@ export default {
         geometry: {type: 'Point', coordinates: [c.at[0] + 1.2, c.at[1] - 0.8]}, properties: {id: 'cfnote:' + n.id, k: CAUSE_K[n.cause_code] || 'i', over: !open(n)}}))))});
   },
   count: () => new Set(events.map(e => e.code)).size + notes.filter(open).length,
+  watch() {
+    if (!info && !radarInfo) return null;
+    const live = events.filter(e => ends(e) >= now() - 900), cc = [...new Set(live.map(e => e.where))];
+    const ongoing = notes.filter(open);
+    return {glyph: 'outage', title: 'Internet outages', time: info?.data_time || info?.fetched, src: radarInfo ? 'IODA, Cloudflare' : 'IODA',
+      html: (cc.length ? `IODA sees an outage signal now in ${cc.slice(0, 6).map(esc).join(', ')}${cc.length > 6 ? ` and ${cc.length - 6} more` : ''}.` : `No ongoing country-level outage in IODA's list (${events.length} in it, all ended).`)
+        + (ongoing.length ? ` Cloudflare notes ${ongoing.length} ongoing: ${ongoing.slice(0, 3).map(n => esc(n.countries.map(c => c.name).join(', ')) + (n.cause ? ' (' + esc(n.cause) + ')' : '')).join('; ')}.` : ''),
+      pick: live[0]?.id || null};
+  },
   rows() {
     return events.map(e => ({id: e.id, time: e.start, badge: String(e.code || '!').toUpperCase().slice(0, 3), title: `Internet disruption, ${e.where}`,
       meta: `${ends(e) < now() - 900 ? 'Ended ' + ago(ends(e)) : 'Ongoing, ' + span(e.duration_s)} · ${SIGNALS[e.signal] || e.signal} · IODA`})).concat(notes.filter(n => !n.end || n.end > now() - 7 * 86400).map(n => ({

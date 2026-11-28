@@ -41,6 +41,12 @@ export default {
     map.getSource(SRC).setData({type: 'FeatureCollection', features: feats});
   },
   count: () => events.length,
+  watch() {
+    const strong = events.filter(e => e.level === 'Red' || e.level === 'Orange');
+    if (!strong.length) return null;
+    return {glyph: 'cyclone', title: 'Disaster alerts', time: Math.max(...strong.map(when)), src: 'GDACS',
+      html: strong.slice(0, 5).map(e => `${esc(e.name)} <em>${esc(e.level.toLowerCase())}</em>`).join('; ') + (strong.length > 5 ? ` and ${strong.length - 5} more` : '') + '.', pick: strong[0].id};
+  },
   owns: id => events.some(e => e.id === id),
   rows() {
     return events.map(e => ({id: e.id, time: when(e), badge: LETTER[e.code] || '?', strong: e.level === 'Red' || e.level === 'Orange',

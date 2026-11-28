@@ -57,6 +57,12 @@ function make(single) {
          properties: {id: g.id, n: g.outlets, k: KIND[g.cat]?.[0] || '?', ring: g.cat === 'protest', eye: eyeOf(g)}}))});
     },
     count: () => mine().length,
+    // the World panel (World Watch layout): the groups most outlets wrote about, strongest first
+    top(n = 6) {
+      if (single) return [];
+      return [...mine()].sort((a, b) => b.outlets - a.outlets || b.last - a.last).slice(0, n).map(g => ({id: g.id, title: g.place.split(',')[0],
+        sub: `${g.place.split(',').slice(-1)[0].trim()} · ${g.action || KIND[g.cat]?.[1] || g.cat}`, n: g.outlets, time: g.last, glyph: eyeOf(g).slice(4)}));
+    },
     owns: id => mine().some(g => g.id === id),     // hotspot links pick through this
     rows() {
       if (single) return [];

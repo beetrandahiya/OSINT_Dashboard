@@ -209,7 +209,8 @@ function drawHeights() {
   for (const it of items) { if (used + it[2] + 25 > room && rows[rows.length - 1].length) { rows.push([]); used = -25; } rows[rows.length - 1].push(it); used += it[2] + 25; }
   x.lineWidth = 3; x.strokeStyle = edge;
   rows.forEach((row, i) => {
-    const w = row.reduce((n, it) => n + it[2] + 25, -25), ly = 34 + i * 18;
+    // World Watch: at the foot of the map, above the camera line (its top has the bar and the key strip)
+    const w = row.reduce((n, it) => n + it[2] + 25, -25), ly = document.body.classList.contains("suite") ? box.clientHeight - 92 - (rows.length - 1 - i) * 18 : 34 + i * 18;
     let lx = Math.max(free[0] + 16, (free[0] + free[1] - w) / 2) + 4;
     for (const [k, t2, wd] of row) {
       x.fillStyle = k === 'spy' ? red : CLASS[k][1 + dark]; x.beginPath();

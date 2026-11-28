@@ -41,6 +41,13 @@ export default {
     map.getSource(SRC).setData({type: 'FeatureCollection', features: feats});
   },
   count: () => firs.size + tfrs.length,
+  watch() {
+    if (!info) return null;
+    const no = zones.filter(z => STRONG.has(z.level)).map(z => z.title.replace(/^Airspace of (the )?/, '').split(/ [–-] /)[0]);
+    const uniq = [...new Set(no.map(n => n.replace(/^Korea, North$/, 'North Korea')))].sort();
+    return {glyph: 'as_avoid', title: 'Airspace', time: info.fetched, src: `EASA, FAA · ${zones.length} warnings · ${tfrs.length} US TFRs`,
+      html: uniq.length ? `Do not fly: ${uniq.slice(0, 10).map(esc).join(', ')}${uniq.length > 10 ? ` and ${uniq.length - 10} more` : ''}.` : 'No do-not-fly warnings in force.'};
+  },
   owns: id => /^(FIR|TFR):/.test(String(id)),
   rows() {   // only bulletins revised in the last week; standing warnings would crowd the list for months
     const week = Date.now() / 1000 - 7 * 86400;

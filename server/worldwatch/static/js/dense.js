@@ -4,7 +4,7 @@
 // Apple Maps keeps its own layout: this module moves the same page elements into the God's eye places and back, so every
 // listener and every layer keeps working in both themes.
 import {esc} from './util.js';
-import {eyeOn, glyphSvg} from './eyeicons.js';
+import {eyeOn, denseOn, glyphSvg} from './eyeicons.js';
 import {renderLegend} from './legend.js';
 
 const $ = s => document.querySelector(s);
@@ -125,7 +125,8 @@ const VIEWS = [
   ['chase', 'Chase', null],
 ];
 let current = '';
-function setView(k) {
+export const currentView = () => VIEWS.find(x => x[0] === current)?.[1] || '';
+export function setView(k) {
   const v = VIEWS.find(x => x[0] === k); if (!v) return;
   if (!v[2]) {          // chase: follows the selected aircraft or ship through its card's own button
     const b = document.querySelector('#detail [data-chase]');
@@ -139,12 +140,13 @@ function setView(k) {
   current = k; strip();
 }
 function flash(t) { const b = $('#banner'); if (!b) return; b.textContent = t; b.hidden = false; clearTimeout(flash.t); flash.t = setTimeout(() => { b.hidden = true; }, 3500); }
-function strip() {
+export function strip() {
   const el = $('#views'); if (!el) return;
   el.innerHTML = VIEWS.map(([k, n]) => `<button class="view" data-view="${k}" aria-pressed="${k === current}"><img src="${new URL(`../views/${k}.jpg`, import.meta.url)}" alt="" loading="lazy">${n}</button>`).join('')
     + '<span class="views-note">Camera positions of the live map. Imagery: NASA Blue Marble and Black Marble.</span>';
   const name = VIEWS.find(x => x[0] === current)?.[1] || '';
   const vn = $('#view-name'); if (vn) vn.textContent = name;
+  document.dispatchEvent(new Event('ww-view'));   // the World Watch layout names the view in its bar and on its button
 }
 
 // ---- moving the page into the Dense places and back ----
@@ -158,7 +160,7 @@ function unpark() {
   home.clear();
 }
 export function apply() {
-  const eye = eyeOn();
+  const eye = denseOn();   // this layout is God's eye's only; World Watch has its own (layout.js)
   document.body.classList.toggle('dense', eye);
   if (eye) {
     const tb = $('#topbar .tb-right');
@@ -187,4 +189,5 @@ export function init(c) {
   });
   ctx.map.on('dragstart', () => { if (current) { current = ''; strip(); } });
   apply();
+  if (!denseOn()) strip();   // the strip is also World Watch's (behind its Views button)
 }

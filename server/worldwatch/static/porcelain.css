@@ -20,7 +20,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --u-bg: #09090b; --u-panel: rgb(12 12 14 / .8); --u-solid: #18181b; --u-raise: rgb(255 255 255 / .05); --u-chip: rgb(255 255 255 / .07);
+    --u-bg: #09090b; --u-panel: rgb(12 12 14 / .86); --u-solid: #18181b; --u-raise: rgb(255 255 255 / .05); --u-chip: rgb(255 255 255 / .07);
     --u-chip2: rgb(255 255 255 / .12); --u-hover: rgb(255 255 255 / .05); --u-line: rgb(255 255 255 / .1); --u-line2: rgb(255 255 255 / .18);
     --u-ink: #fafafa; --u-ink2: #d4d4d8; --u-ink3: #a1a1aa; --u-on: #09090b; --u-sel: #fafafa;
     --u-whisper-a: #2e1065; --u-whisper-b: #082f49;

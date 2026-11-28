@@ -176,6 +176,12 @@ export const warships = {
       properties: {id: 'ship:' + s.mmsi, dir: s.heading ?? s.course ?? 0, label: s.name || '', cc: shipFlag(s.mmsi)?.cc || '', icon: shipIcon(s, 'ww-warship')}}))});
   },
   count: () => list.filter(s => s.kind === 'Military vessel').length + fleetShips().length,
+  watch() {
+    if (!fleet?.ships?.length) return null;
+    return {glyph: 'carrier', title: 'US carriers and amphibs', time: fleet.published, src: 'USNI', late: Date.now() / 1000 - fleet.published > 10 * 86400 ? 'USNI has not published since' : '',
+      html: fleet.ships.map(x => `<b>${esc(x.name.replace('USS ', ''))}</b> <em>${esc((x.port || x.region || 'place not given').split(',')[0])}</em>`).join('; ') + '.',
+      pick: fleetShips()[0] ? 'usni:' + fleetShips()[0].hull : null};
+  },
   rows: () => [],
   locate(id) {
     if (String(id).startsWith('usni:')) { const f = fleetFeatures().find(x => x.properties.id === id); return f?.geometry.coordinates; }

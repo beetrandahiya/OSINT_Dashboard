@@ -124,3 +124,28 @@ export function renderLegend(el, layers, on) {
     shape === 'note' ? `<li class="lg-note">${esc(text)}</li>` : `<li>${swatch(shape, col ? col(dk) : '', letter || '', alpha ?? 1)}<span>${esc(text)}</span></li>`).join('')}</ul></section>`);
   (el.querySelector('.lg-body') || el).innerHTML = parts.join('') || '<p class="lg-note">Switch a layer on to see what its symbols mean.</p>';
 }
+
+// World Watch's key strip over the map: the areas and lines of the layers that are on, in a word or two each (their
+// symbols are explained by the layer tiles; the full key is in the All layers sheet). Same colours as the layers paint.
+const KEY = {
+  airspace: [[0, 'Airspace warning'], [1, 'US TFR']], front: [[0, 'Occupied'], [1, 'Unclear']], gps: [[0, 'GPS interference']], gpslive: [[0, 'GPS, last hour']],
+  navwarn: [[0, 'Navy warning']], cables: [[0, 'Cables'], [1, 'Cable fault']], launches: [[1, 'Launch closure']], hijacks: [[0, 'BGP hijack']],
+  leaders: [[1, 'Leader abroad']], aurora: [[0, 'Aurora zone']], rain: [[0, 'Rain']],
+};
+// World Watch and God's eye paint the front line in rose (no orange anywhere in those looks)
+const ROSE = {front: {0: '#ff3b5c', 2: '#ff8fa3'}};
+export function renderKeyStrip(el, layers, on, max = 7) {
+  const dk = isDark(), items = [];
+  for (const l of layers) {
+    if (!on[l.id] || !KEY[l.id]) continue;
+    for (const [i, word] of KEY[l.id]) {
+      const e = LEGENDS[l.id]?.[i]; if (!e) continue;
+      const [shape, col, , letter, alpha] = e;
+      items.push(`<span class="ks-i" title="${esc(e[2])}">${swatch(shape, ROSE[l.id]?.[i] || (col ? col(dk) : ''), shape === 'letter' ? '' : letter || '', alpha ?? 1)}${esc(word)}</span>`);
+    }
+  }
+  const more = items.length - max;
+  const html = items.slice(0, max).join('') + (more > 0 ? `<span class="ks-more">+${more}</span>` : '') + (items.length ? '<button class="ks-all" data-all>Key</button>' : '');
+  if (el.innerHTML !== html) el.innerHTML = html;
+  el.hidden = !items.length;
+}

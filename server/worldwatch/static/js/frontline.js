@@ -65,6 +65,14 @@ export default {
     map.getSource(SRC).setData({type: 'FeatureCollection', features: feats});
   },
   count: () => d ? d.changes.length : 0,
+  // the Watch panel (World Watch layout): one standing situation in two lines, from DeepState's own numbers
+  watch() {
+    if (!d) return null;
+    const wk = d.week ? d.occupied_km2 - d.week.occupied_km2 : null;
+    return {glyph: 'occupied', title: 'Front line, Ukraine', time: d.update?.time, src: 'DeepState',
+      html: `${d.occupied_km2.toLocaleString('en-GB')} km² occupied${wk != null ? `, ${wk >= 0 ? '+' : '−'}${Math.abs(wk).toLocaleString('en-GB')} since ${day(d.week.time)}` : ''}.`
+        + (d.update?.text ? ` Newest note: “${esc(d.update.text)}”` : ''), pick: d.changes[0] ? keyOf.c(d.changes[0]) : null};
+  },
   rows() {
     if (!d) return [];
     return d.changes.map(c => ({id: keyOf.c(c), time: c.time, badge: '⚔', title: c.text.slice(0, 110),
