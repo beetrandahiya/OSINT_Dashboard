@@ -2269,6 +2269,15 @@ designed in the build). The other Claude session had already done the server mem
   tries / good / failed / bytes in 24 h, keys as booleans only; `/api/sources/{feed}/tries`), `feeds.html`,
   `sources.css`, `js/sources.js`. Summary tiles, feeds grouped in two dense tables (one below 1660 px), the selected
   feed's last tries, keys with where their files go.
+- **Investigate** (built by a second helper, reviewed and merged): `/lookup` loads only porcelain.css + lookup.css
+  now. Left: cases (consent record and two-click delete under the list), identifiers, one add field, username checker,
+  scan, stored on this computer. Middle: pill tabs (Accounts, Leads, Timeline, Dossier, Graph) with Export JSON and the
+  printable case file; the dossier tab has fact tiles, breaches by year, what leaked, the largest breaches (all behind
+  "Show all"), info-stealer logs, domain, checks run. Right: the open finding's card, then "Timeline · dated facts
+  only". "Find in this case" filters the current tab. All guards kept (X-WW header, consent required, safeUrl, no face
+  search, GPS only detected). The person-dossier overlay's rules are copied into lookup.css scoped to `.lookup`
+  (app.css styles it on the map): a shared stylesheet for that overlay would be better. The old God's eye `suite.css`
+  is deleted (no page used it any more).
 - **`WW_NO_COLLECT=1`**: a second server for trying out pages that fetches nothing (shows what the first saved). Use it
   for helpers' test servers; never run two collectors.
 - Lessons: `.wtb { display: flex }` beat the `hidden` attribute and left the bar over God's eye: every container with
@@ -2276,5 +2285,9 @@ designed in the build). The other Claude session had already done the server mem
   (the page loads `/s/<version>/...`): drive the page through its own buttons. Fixed elements have no `offsetParent`.
 - Tested headless (software GL): 1920x1080, 1440x900, 1280x800, dark and light, globe and flat, folded columns, Views
   strip, sheet, Settings, search, Munich, a card, follow, a country dossier, switching to God's eye and Apple Maps and
-  back; Connections search / graph / map in both schemes; Sources at three sizes. **Not tested:** Safari, his GPU,
-  3D terrain in this layout, the Investigate page (still being rebuilt when this was written).
+  back; Connections search / graph / map in both schemes; Sources at three sizes; Investigate every tab at three sizes with
+  a scan on reserved test identifiers (test case deleted afterwards). **Not tested:** Safari, his GPU, 3D terrain in
+  this layout, Investigate's Accounts and Leads with real findings.
+- Open small points: the feeds pill on pages with the light status counts feeds asked on request as ok (the Sources
+  page counts them apart: the numbers can differ by one); `.u-btn.sm` / `.u-btn.ok` live in lookup.css, not yet in
+  porcelain.css.
