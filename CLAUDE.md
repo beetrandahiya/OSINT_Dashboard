@@ -2291,3 +2291,9 @@ designed in the build). The other Claude session had already done the server mem
 - Open small points: the feeds pill on pages with the light status counts feeds asked on request as ok (the Sources
   page counts them apart: the numbers can differ by one); `.u-btn.sm` / `.u-btn.ok` live in lookup.css, not yet in
   porcelain.css.
+
+### 2026-11-29, background glows removed
+
+- Owner: "what's the ugly blurred circles of purple and blue colour in background". They were the Porcelain "whispers"
+  (two radial gradients, violet top-left and sky bottom-right) on the pages without a map (Connections, Investigate,
+  Sources). Removed: those pages now have a plain ground (zinc-100 light, zinc-950 dark). Do not bring the glows back.

@@ -8,7 +8,6 @@
   --u-bg: #f4f4f5; --u-panel: rgb(255 255 255 / .92); --u-solid: #ffffff; --u-raise: rgb(255 255 255 / .6); --u-chip: rgb(9 9 11 / .06);
   --u-chip2: rgb(9 9 11 / .1); --u-hover: rgb(9 9 11 / .045); --u-line: rgb(9 9 11 / .1); --u-line2: rgb(9 9 11 / .18);
   --u-ink: #010101; --u-ink2: #3f3f46; --u-ink3: #71717a; --u-on: #ffffff; --u-sel: #010101;
-  --u-whisper-a: #ede9fe; --u-whisper-b: #e0f2fe;
   --u-conf: #e11d48; --u-mil: #4338ca; --u-ship: #0369a1; --u-sat: #7c3aed; --u-news: #18181b; --u-link: #1d4ed8;
   --u-live: #16a34a; --u-late: #ca8a04; --u-fail: #dc2626; --u-wait: #a1a1aa;
   --u-src-gleif: #0369a1; --u-src-wd: #6d28d9; --u-src-icij: #0f766e; --u-src-os: #be123c;
@@ -23,7 +22,6 @@
     --u-bg: #09090b; --u-panel: rgb(12 12 14 / .86); --u-solid: #18181b; --u-raise: rgb(255 255 255 / .05); --u-chip: rgb(255 255 255 / .07);
     --u-chip2: rgb(255 255 255 / .12); --u-hover: rgb(255 255 255 / .05); --u-line: rgb(255 255 255 / .1); --u-line2: rgb(255 255 255 / .18);
     --u-ink: #fafafa; --u-ink2: #d4d4d8; --u-ink3: #a1a1aa; --u-on: #09090b; --u-sel: #fafafa;
-    --u-whisper-a: #2e1065; --u-whisper-b: #082f49;
     --u-conf: #fb7185; --u-mil: #a5b4fc; --u-ship: #7dd3fc; --u-sat: #c4b5fd; --u-news: #e4e4e7; --u-link: #93c5fd;
     --u-live: #4ade80; --u-late: #facc15; --u-fail: #f87171; --u-wait: #71717a;
     --u-src-gleif: #7dd3fc; --u-src-wd: #c4b5fd; --u-src-icij: #5eead4; --u-src-os: #fb7185;
@@ -36,11 +34,8 @@
   :root { --u-panel: var(--u-solid); }
 }
 
-/* ---- pages without a map: the porcelain ground with its two whispers ---- */
-body.pc-page { margin: 0; min-height: 100vh; color: var(--u-ink); font: 13px/1.42 var(--u-text); -webkit-font-smoothing: antialiased;
-  background: radial-gradient(55% 70% at 6% 0%, color-mix(in srgb, var(--u-whisper-a) 55%, transparent), transparent 70%),
-              radial-gradient(55% 70% at 100% 100%, color-mix(in srgb, var(--u-whisper-b) 60%, transparent), transparent 70%), var(--u-bg);
-  background-attachment: fixed; }
+/* ---- pages without a map: a plain ground (the violet and blue glows were dropped, owner 29 Nov 2026) ---- */
+body.pc-page { margin: 0; min-height: 100vh; color: var(--u-ink); font: 13px/1.42 var(--u-text); -webkit-font-smoothing: antialiased; background: var(--u-bg); }
 .pc-page *, .pc-page *::before, .pc-page *::after { box-sizing: border-box; }
 .pc-page h1, .pc-page h2, .pc-page h3, .pc-page h4 { font-family: var(--u-head); font-weight: 640; font-stretch: 112%; margin: 0; letter-spacing: -.005em; }
 .pc-page button, .pc-page input, .pc-page select, .pc-page textarea { font: inherit; color: inherit; }
