@@ -9,7 +9,7 @@ Files:
 - `cables.json`: 714 cables from TeleGeography's `cable/all.json` + `cable-geo.json` (routes rounded to
   2 decimals, `km` = drawn length), details (`length`, `owners`, `suppliers`, `rfs`, landing list with ISO2)
   for 51 cables read from `cable/<id>.json`, and SubTel Forum repair matches (`f`) from `tools/faults_now.py`
-  (run with `PYTHONPATH=server`; uses the app's own `cablefaults` matcher). Read 6 Dec 2026. CC BY-SA 4.0.
+  (run with `PYTHONPATH=server`; uses the app's own `cablefaults` matcher). Read 6 Dec 2026. CC BY-NC-SA 3.0 (non-commercial; first written here as CC BY-SA 4.0, corrected).
 - `landing.json`: 1,930 landing points `[lon, lat, name, id]` from TeleGeography's `landing-point-geo.json`.
 - `land.png`: 4096 x 2048 equirectangular ground drawn from Natural Earth (public domain): ocean, land,
   borders, 15 degree graticule. Data steps were run inline in the session; the files are the result.

@@ -2335,3 +2335,55 @@ designed in the build). The other Claude session had already done the server mem
 - My answer to him on World Watch: the card language is cheap (CSS + one `map.project` pass while the map
   moves) and fits; the full video globe (white-hot intro, glow on every cable, bloom) is not worth making the
   default; a cable view with light-time is a medium job. Questions put to him are in that reply.
+
+### 2026-12-06, the cable-video language on the whole globe (mock-up), streaks and cable light built into the app
+
+Owner: "show me a mock-up of what this kind of design language ... would look like on our current globe by redesigning
+from scratch ... how heavy would it be"; both panel materials (solid graphite, slightly see-through); card edges by state
+AND by the icon's colour; light mode options; build the cable light-time view; thin-to-thick streaks on all lines (e.g. the
+clicked aircraft's path); "build a lot, go all out".
+
+- **Mock-up "World Watch Backbone"**: https://claude.ai/artifact/YPhHPv642AUymtvHevgpHj , sources `docs/brand/backbone-mock/` (notes.md says what each file is
+  and what is not committed). A working page on MapLibre 5.24.1 + satellite.js 6.0.1 over one frozen capture of our own
+  server (6 Dec 19:43 UTC: 927 live + 109 military aircraft, 619 ships, 362 satellites at their SGP4 height, 407 unrest
+  groups, news, spikes, outages, launches, disasters, USNI carriers, front line, GPS, airspace, cables). Everything is in it:
+  Signals / Watch / Markets column, one card anatomy for every kind (aircraft, ship, satellite, quake, unrest, news,
+  breaking, outage, launch, disaster, front change / point / area, GPS, airspace zone / TFR, carrier, leader, cable),
+  In view list, layer tiles, views strip, line-grammar key, search palette, feeds sheet, Options, How heavy.
+  - Options (also `?scheme=&mat=&edge=&wakes=&motion=off`): **Theme** Dark (graphite, dark globe, blue rim), **Paper** (light
+    panels, light globe, darker rim), **Porcelain** (light panels, the dark globe on a white page with the icon's soft
+    shadow); **Panels** solid graphite / see-through 76 % / see-through with blur; **Card edge** by state (live blue, danger
+    rose, restored green, late yellow, dead grey) or by the icon's colour; **Wakes** everything that moves (last 8 min,
+    thin to full width) or the selected only; **Motion** on/off.
+  - Line grammar (in the key strip): thin-to-thick = where it has been (received positions); thin dashed = ahead, stated or
+    computed; hairline = structure; moving light = computed (cable light-time).
+  - Card edges are lit from the item's points as they stand on screen (aircraft: position + path; cable: ~300 points; area:
+    outline), CSS only (inset glow + 1 px rim masked by a 72-stop conic gradient).
+  - Measured (headless Chromium, software GL, Europe at zoom 4.6, 1,068 moving things): moving things with wakes for all
+    19.7-29.3 ms a frame, with wakes for the selected only 3.3-8.0 ms, lit edge 0.4 ms per recompute, orbit 0.8-1.9 ms once,
+    cable pulse 1.8-15 ms a frame (two runs, different machine load). Without a graphics card; the page's "Measure now"
+    button times it on his Mac. Verdict given: lit edges, solid or plain see-through panels, selected streaks, rim, cable
+    light all cheap; wakes for everything medium (fine for live areas and military, not for the 6,000 world aircraft); blur
+    costly in Safari (why the app dropped it in November).
+  - Lessons: see-through panels with bright moving icons behind them were hard to read; the moving-things canvas is now
+    clipped at panel edges (the map itself still shows through). The light-mode "late" yellow (Tailwind yellow-700) read as
+    orange-brown: now rgb(150,124,0). In Porcelain, satellites off the dark disc use the light palette. Satellites centred
+    on their own track show the orbit edge-on (a straight line): the view is offset from the track.
+- **Built into the app** (two helpers in worktrees, reviewed and merged):
+  - **Streaks** (`static/js/streak.js`): selected aircraft path (2D and the 3D ribbon), ship paths, military orbits and
+    tankers, the satellite ring (half flown thin-to-thick, half ahead thin): width 0.7 + (full - 0.7)·f^1.6, opacity
+    0.25 + 0.75·f by share of the path's length, cut into 24 runs (MapLibre cannot vary width along one feature), butt caps.
+    Sent once per path change, never on zoom; no animation. The aircraft path is indigo-200 (#c7d2fe) over picture grounds
+    (indigo vanished on the satellite photo).
+  - **Cable light-time** (`static/js/cablelight.js`, `cables.js`, `/api/cable/{id}` now with landing-point positions from
+    TeleGeography's landing-point-geo.json, cache key `cable2:`): ≥ when the drawing has gaps, landings with their times,
+    "Send light from here", a slowed pulse on a canvas only while a cable card is open, still under Reduce Motion.
+    2Africa ≥ 133.1 ms, AAE-1 75.8 ms.
+  - Helpers' open notes (not fixed): God's eye satellite legend over the top bar; at zoom 7+ the tanker symbol also draws
+    under its 3D model; the trail colour is civil indigo for military aircraft too; ISS picture missing in the World Watch
+    card. Ship streaks untested with real AIS here.
+- **Map page was blank since 28 Nov 23:02** (commit 643f4ef): a `//` comment in `renderList` swallowed `rows.push(...)` and the
+  closing brace, a syntax error that stopped `main.js`. Found by both helpers, fixed and pushed (8c35aa2). **Lesson: before
+  every push, syntax-check every module** (`node --check` on a .mjs copy of each file in `static/js/`); the headless test
+  of that round had run before the last edit.
+- TeleGeography's data licence is **CC BY-NC-SA 3.0**; the cable mock-up had said CC BY-SA 4.0 (corrected, republished).

@@ -10,6 +10,10 @@ import {prefs} from './prefs.js';
 import {addModelProvider, addPathProvider, hitModel, isOn, onReady, MODEL_ZOOM} from './models3d.js';
 import {planeFlag, flagImg} from './flags.js';
 import {streakFeatures} from './streak.js';
+import {ground} from './look.js';
+// the flown path and the route line: the civil indigo on the map ground; over a picture ground (photo, mono, night
+// lights, relief) indigo-200, because the indigo all but vanished on the dark satellite pictures
+const pathColor = dark => ['photo', 'mono', 'lights', 'relief'].includes(ground()) ? '#c7d2fe' : civil.color[+dark];
 
 let view = [], viewInfo = null, mil = [], world = [], info = {}, theMap = null, shown = {aircraft: true, military: true, vip: false, doomsday: false};
 let worldVer = 0;            // counts world snapshots, so the 6,000 world icons are re-sent only when something about them changed
@@ -537,7 +541,7 @@ export const civil = {
     for (const l of ['ww-air', 'ww-air-live', 'ww-air-mil', 'ww-air-airport']) if (map.getLayer(l)) {
       map.setPaintProperty(l, 'text-color', ink); map.setPaintProperty(l, 'text-halo-color', halo); map.setPaintProperty(l, 'text-halo-width', 1.3);
     }
-    if (map.getLayer('ww-air-route')) for (const l of ['ww-air-route', 'ww-air-trail']) map.setPaintProperty(l, 'line-color', civil.color[+dark]);
+    if (map.getLayer('ww-air-route')) for (const l of ['ww-air-route', 'ww-air-trail']) map.setPaintProperty(l, 'line-color', pathColor(dark));
   },
   onData(feed, d) { info[feed] = d; world = d.payload.aircraft; worldVer++; },
   render: () => glide(true),
@@ -705,7 +709,7 @@ addModelProvider((inView, out) => {
 addPathProvider(() => {
   const h = sel && find(sel); if (!h) return null;
   const w = where(h);
-  return {trail: flownLine(h, w), route: routeLine(w), color: matchMedia('(prefers-color-scheme: dark)').matches ? civil.color[1] : civil.color[0]};
+  return {trail: flownLine(h, w), route: routeLine(w), color: pathColor(matchMedia('(prefers-color-scheme: dark)').matches)};
 });
 civil.hit = point => { const d = hitModel(point); return d && d.layer === 'aircraft' ? d.id : null; };
 military.hit = point => { const d = hitModel(point); return d && d.layer === 'military' ? d.id : null; };
