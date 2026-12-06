@@ -1115,26 +1115,69 @@ async def camera_image(request):
     return Response(body, media_type=ctype, headers={"Cache-Control": "no-store"})
 
 
+_LANDINGS = {"t": 0.0, "d": None}
+_LANDINGS_LOCK = asyncio.Lock()
+
+
+async def _landing_positions(c):
+    """TeleGeography's landing points with their positions, {landing id: [lon, lat]}: one file of ~360 KB for all
+    1,930 points, read when a cable card first needs it and kept a week (in memory and in the lookups table)."""
+    if _LANDINGS["d"] is not None and time.time() - _LANDINGS["t"] < 7 * 86400:
+        return _LANDINGS["d"]
+    async with _LANDINGS_LOCK:                       # cards opened together share one download
+        if _LANDINGS["d"] is not None and time.time() - _LANDINGS["t"] < 7 * 86400:
+            return _LANDINGS["d"]
+        hit = await asyncio.to_thread(db.lookup_get, "cable-landings", 7 * 86400)
+        if hit:
+            _LANDINGS.update(t=hit["fetched"], d=hit["body"])
+            return hit["body"]
+        r = await c.get("https://www.submarinecablemap.com/api/v3/landing-point/landing-point-geo.json")
+        r.raise_for_status()
+        d = {}
+        for f in r.json().get("features", []):
+            p, g = f.get("properties") or {}, f.get("geometry") or {}
+            if p.get("id") and g.get("type") == "Point" and len(g.get("coordinates") or []) >= 2:
+                d[p["id"]] = [round(g["coordinates"][0], 4), round(g["coordinates"][1], 4)]
+        t = time.time()
+        await asyncio.to_thread(db.lookup_put, "cable-landings", t, d)
+        _LANDINGS.update(t=t, d=d)
+        return d
+
+
 async def cable_about(request):
-    """A cable's owners, length, landing points, suppliers and year in service, from TeleGeography's cable map. A week."""
+    """A cable's owners, length, landing points (with their positions, for the card's computed light-time), suppliers
+    and year in service, from TeleGeography's cable map. A week. `read` is when TeleGeography was asked."""
     cid = request.path_params["cid"]
     if not re.fullmatch(r"[a-z0-9-]{1,120}", cid):
         return JSONResponse({"error": "bad id"}, status_code=400)
-    key = "cable:" + cid
+    key = "cable2:" + cid                            # cable2: the landing points carry id, lon and lat
     hit = await asyncio.to_thread(db.lookup_get, key, 7 * 86400)
     if hit:
-        return JSONResponse(hit["body"])
+        return JSONResponse({**hit["body"], "read": hit["fetched"]})
+    pos, pos_error = {}, None
     try:
         async with httpx.AsyncClient(timeout=15, headers={"User-Agent": config.USER_AGENT}) as c:
             r = await c.get(f"https://www.submarinecablemap.com/api/v3/cable/{cid}.json")
             r.raise_for_status()
             d = r.json()
+            try:
+                pos = await _landing_positions(c)
+            except (httpx.HTTPError, ValueError) as e:
+                pos_error = f"TeleGeography's landing point positions did not load ({type(e).__name__})"
     except (httpx.HTTPError, ValueError) as e:
         return JSONResponse({"error": f"TeleGeography did not answer ({type(e).__name__})"}, status_code=502)
     body = {k: d.get(k) for k in ("name", "length", "owners", "suppliers", "rfs", "rfs_year", "is_planned", "url", "notes")}
-    body["landing_points"] = [{"name": p.get("name"), "country": p.get("country")} for p in d.get("landing_points", [])]
-    await asyncio.to_thread(db.lookup_put, key, time.time(), body)
-    return JSONResponse(body)
+    body["landing_points"] = []
+    for p in d.get("landing_points", []):
+        at = pos.get(p.get("id") or "")
+        body["landing_points"].append({"id": p.get("id"), "name": p.get("name"), "country": p.get("country"),
+                                       "lon": at[0] if at else None, "lat": at[1] if at else None})
+    t = time.time()
+    if pos_error:                                    # not kept: the next card asks again for the positions
+        body["positions_error"] = pos_error
+    else:
+        await asyncio.to_thread(db.lookup_put, key, t, body)
+    return JSONResponse({**body, "read": t})
 
 
 async def military_areas(request):
