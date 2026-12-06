@@ -2297,3 +2297,24 @@ designed in the build). The other Claude session had already done the server mem
 - Owner: "what's the ugly blurred circles of purple and blue colour in background". They were the Porcelain "whispers"
   (two radial gradients, violet top-left and sky bottom-right) on the pages without a map (Connections, Investigate,
   Sources). Removed: those pages now have a plain ground (zinc-100 light, zinc-950 dark). Do not bring the glows back.
+
+### 2026-12-06, undersea cable globe after a Dribbble shot (mock-up, waiting for his notes)
+
+- Owner sent a 19 s video of the Dribbble shot "Global Optical Backbone, Interactive 3D Internet Map" ("really good
+  animations ... views of everything") and asked for a mock-up recreating it. Built on real data:
+  https://claude.ai/artifact/T2LRWEJ9YqCLkH1FpELVCB (sources and method in `docs/brand/cables-mock/notes.md`).
+- Recreated: dot-sphere loader with real byte progress, the globe rising, cables drawing in white-hot and cooling to
+  blue, the blue top rim, the route pill and glass picker (Longest, Repair reported, Chokepoints, Most cables, search
+  over cables, landing points, chokepoints), the big ticking time with a pulse running along the selected cable, the
+  route strip and the landings list (each with its time, "send light from here"), the stats grid with fold-out lists,
+  zoom controls, hover tooltips, the glass card (mini-map, country chips, owners, length, one-way time, landings,
+  global-scale curve with percentile and rank), fault cables in rose with a label on the globe.
+- Changed because of the rules: the ticking number is light-time computed from the drawn route (c / 1.4682), labelled
+  "computed, not measured" and how many times slowed; gaps in the drawing (land crossings) are bridged straight and
+  the time shown as ">="; "outage scenarios" became our chokepoint circles; "Sever / Repair cable" became "Who owns it ·
+  open in Connections" (a note in the mock-up); repair state only from SubTel Forum news matched by name (AAE-1 and
+  SJC2, both 28 Oct 2026), and the card says the report does not say where on the cable. No stars, no deltas.
+- Tested headless (software GL) at 1920x1080, 1440x900, 1280x800, 700x900 and 400x820, reduced motion: no errors.
+  Not tested: Safari, his GPU. Only 51 cables have TeleGeography details in the mock-up (the app would read them on
+  demand). Next, if he wants it: a clearly labelled "what if this cable is cut" view, and moving the look into the
+  app's cable layer.
