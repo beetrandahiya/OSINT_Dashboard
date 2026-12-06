@@ -9,6 +9,7 @@ import {$, ago, api, esc, local, now, ownerLink} from './util.js';
 import {prefs} from './prefs.js';
 import {addModelProvider, addPathProvider, hitModel, isOn, onReady, MODEL_ZOOM} from './models3d.js';
 import {planeFlag, flagImg} from './flags.js';
+import {streakFeatures} from './streak.js';
 
 let view = [], viewInfo = null, mil = [], world = [], info = {}, theMap = null, shown = {aircraft: true, military: true, vip: false, doomsday: false};
 let worldVer = 0;            // counts world snapshots, so the 6,000 world icons are re-sent only when something about them changed
@@ -129,11 +130,6 @@ function arc(a, b, n = 64) {
     if (last !== null && Math.abs(lon - last) > 180) lines.push([]);
     lines[lines.length - 1].push([lon, lat]); last = lon;
   }
-  return lines.filter(l => l.length > 1);
-}
-function split(points) {   // a flown path as map lines, split at the date line
-  const lines = [[]]; let last = null;
-  for (const [lon, lat] of points) { if (last !== null && Math.abs(lon - last) > 180) lines.push([]); lines[lines.length - 1].push([lon, lat]); last = lon; }
   return lines.filter(l => l.length > 1);
 }
 
@@ -339,6 +335,7 @@ async function loadView() {
 
 // ---- for the selected aircraft: the path it has flown, and a line to where it is going ----
 let sel = null, route = null, flown = null;
+const TRAIL_W = 2.5;   // px, the flown path's width at the aircraft (it tapers to a fine line at its oldest point: streak.js)
 async function loadTrack() {
   const id = sel; if (!id) return;
   try { const r = await api('/api/track/' + encodeURIComponent(id)); if (sel === id) { flown = {hex: id, ...r}; glide(true); noteTrack(); } } catch (e) { /* the line stays as it was */ }
@@ -347,7 +344,7 @@ setInterval(loadTrack, 45000);
 function noteTrack() {
   const el = $('#tracknote'); if (!el || !flown || flown.hex !== sel) return;
   const h = find(sel), w = h && where(h);
-  el.textContent = flown.points.length > 1 ? `Solid line: the path it has flown, from ${flown.source}, up to where it is drawn.` + (w?.fromPath ? ` That path is newer than the 20-minute snapshot, so the aircraft is drawn at its newest point (${local(w.t)}, ${ago(w.t)}).` : '') : `No flown path to draw${flown.note ? ' (' + flown.note + ')' : ''}.`;
+  el.textContent = flown.points.length > 1 ? `Solid line, fine at its oldest point and full width at the aircraft: the path it has flown, from ${flown.source}, up to where it is drawn.` + (w?.fromPath ? ` That path is newer than the 20-minute snapshot, so the aircraft is drawn at its newest point (${local(w.t)}, ${ago(w.t)}).` : '') : `No flown path to draw${flown.note ? ' (' + flown.note + ')' : ''}.`;
 }
 // The flown path up to the moment the aircraft is drawn at, joined to it: [[lon, lat, alt m], ...]. OpenSky's path
 // runs up to now while a live aircraft is drawn a few seconds behind, so the newer end is cut off; otherwise the line
@@ -377,7 +374,7 @@ function drawExtras(force = false) {
   sent.extra = key;
   const feats = [];
   const line = hit && flownLine(hit, w);
-  if (line) feats.push({type: 'Feature', geometry: {type: 'MultiLineString', coordinates: split(line.map(p => [p[0], p[1]]))}, properties: {kind: 'trail'}});
+  if (line) feats.push(...streakFeatures(line, TRAIL_W, {kind: 'trail'}));   // thin at its oldest point, full width at the aircraft
   if (hit && route && route.for === sel && route.fits) {
     const o = route.origin, d = route.destination;
     feats.push({type: 'Feature', geometry: {type: 'MultiLineString', coordinates: arc(at, [d.lon, d.lat])}, properties: {kind: 'route'}});
@@ -517,7 +514,7 @@ export const civil = {
     theMap = map;
     for (const s of ['ww-air', 'ww-air-live', 'ww-air-mil', 'ww-air-extra']) map.addSource(s, {type: 'geojson', data: empty});
     map.addLayer({id: 'ww-air-route', type: 'line', source: 'ww-air-extra', filter: ['==', ['get', 'kind'], 'route'], paint: {'line-width': 2, 'line-dasharray': [2.5, 2.5], 'line-opacity': 0.9}});
-    map.addLayer({id: 'ww-air-trail', type: 'line', source: 'ww-air-extra', filter: ['==', ['get', 'kind'], 'trail'], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-width': 2.5}});
+    map.addLayer({id: 'ww-air-trail', type: 'line', source: 'ww-air-extra', filter: ['==', ['get', 'kind'], 'trail'], layout: {'line-cap': 'butt', 'line-join': 'round'}, paint: {'line-width': ['get', 'w'], 'line-opacity': ['get', 'o']}});
     map.addLayer({id: 'ww-air-airport', type: 'symbol', source: 'ww-air-extra', filter: ['==', ['get', 'kind'], 'airport'],
       layout: {'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-allow-overlap': true}});
     map.addLayer(symbol('ww-air', 'ww-air'));
