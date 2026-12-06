@@ -2318,3 +2318,20 @@ designed in the build). The other Claude session had already done the server mem
   Not tested: Safari, his GPU. Only 51 cables have TeleGeography details in the mock-up (the app would read them on
   demand). Next, if he wants it: a clearly labelled "what if this cable is cut" view, and moving the look into the
   app's cable layer.
+
+### 2026-12-06, cable mock-up round 2: lit card edges and tapered graph lines (waiting for his notes)
+
+- Owner: cards "like the video's ... very subtle and meaningful glow, not a random glow"; graph lines thicker
+  near the point, thinner away from it; and how hard / how heavy it would be to bring this look into World
+  Watch, and whether that is a good idea.
+- Measured on the video frames (details in `docs/brand/cables-mock/notes.md`, round 2): the glow is inside the
+  card (1 px pale rim + ~14 px of colour fading inward, nothing outside), colour = the item's state, uneven along
+  the edge (on the small Singapore card the bright spot is where the landing point touches the card).
+- Built into the mock-up (same link): the edge is lit from the selected item, stretch by stretch, by how near
+  the item's points are on screen and whether that stretch faces them (CSS inset glow + 1 px rim, masked by a
+  72-stop conic gradient; `rimLight` section), tooltip lit from the hovered point, finder from its button; cards
+  light up and settle on open. Tapered lines (`taperPoly()`) in the global-scale graph and the HUD strip.
+  Panels neutral graphite (22, 23, 28) like the video's.
+- My answer to him on World Watch: the card language is cheap (CSS + one `map.project` pass while the map
+  moves) and fits; the full video globe (white-hot intro, glow on every cable, bloom) is not worth making the
+  default; a cable view with light-time is a medium job. Questions put to him are in that reply.

@@ -20,7 +20,7 @@
   --blue2: #8cc4ff;
   --rose: #ff3b5c;
   --rose2: #ff8ea3;
-  --glass: linear-gradient(180deg, rgba(24, 30, 44, .9), rgba(10, 13, 21, .94));
+  --glass: linear-gradient(180deg, rgba(26, 27, 33, .95), rgba(20, 21, 26, .96));
   --sans: 'Mona Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'B612 Mono', ui-monospace, Menlo, monospace;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -76,9 +76,9 @@ body.ready .ui { opacity: 1; }
 .pill .kbd { font-family: var(--mono); font-size: 10px; color: var(--ink3); border: 1px solid var(--line2); border-radius: 5px; padding: 0 5px; }
 .pill svg { width: 15px; height: 15px; flex: none; }
 .palette { position: fixed; top: 70px; right: 24px; z-index: 9; width: 460px; max-width: calc(100vw - 32px);
-  border-radius: 18px; border: 1px solid rgba(140, 196, 255, .32); background: var(--glass);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 24px 80px rgba(0, 0, 0, .6), 0 0 36px rgba(61, 139, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .07);
-  overflow: hidden; animation: rise .22s var(--ease); }
+  border-radius: 18px; background: linear-gradient(180deg, rgba(23, 24, 30, .97), rgba(20, 21, 26, .975));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 24px 80px rgba(0, 0, 0, .6);
+  overflow: hidden; animation: rise .22s var(--ease); --c: 61, 139, 255; --h: 172, 212, 255; }
 .palette[hidden] { display: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
 .pal-in { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
@@ -184,22 +184,40 @@ body.ready .ui { opacity: 1; }
 .zoom button:hover { color: var(--ink); background: rgba(255, 255, 255, .07); }
 .zoom svg { width: 15px; height: 15px; }
 
-/* ---------- card ---------- */
+/* ---------- card ----------
+   Built after the video's cards: an almost opaque graphite panel whose edge is lit from inside.
+   The light is a 1 px rim plus colour fading 14 px inward, nothing outside the card.
+   Its colour is the item's state (blue on the map, rose when a repair is reported) and each
+   stretch of the edge is as bright as the selected item is near it on screen (rimLight() below). */
 .card { position: fixed; z-index: 7; width: 336px; left: calc(50% + 12px); top: 50%; transform: translateY(-50%);
-  max-height: calc(100vh - 120px); overflow: auto; border-radius: 22px; background: var(--glass);
-  border: 1px solid rgba(110, 170, 255, .46);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 30px 90px rgba(0, 0, 0, .6), 0 0 34px rgba(61, 139, 255, .22), inset 0 0 22px rgba(61, 139, 255, .1), inset 0 1px 0 rgba(255, 255, 255, .08);
-  scrollbar-width: thin; }
+  max-height: calc(100vh - 120px); display: flex; flex-direction: column; overflow: hidden; border-radius: 22px;
+  background: linear-gradient(180deg, rgba(23, 24, 30, .97), rgba(20, 21, 26, .975));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 28px 80px rgba(0, 0, 0, .55);
+  --c: 61, 139, 255; --h: 172, 212, 255; }
+.card.rose { --c: 255, 59, 92; --h: 255, 196, 206; }
 .card[hidden] { display: none; }
-.card.rose { border-color: rgba(255, 110, 138, .55);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 30px 90px rgba(0, 0, 0, .6), 0 0 34px rgba(255, 59, 92, .24), inset 0 0 22px rgba(255, 59, 92, .12), inset 0 1px 0 rgba(255, 255, 255, .08); }
-.card-in { animation: cardin .32s var(--ease); }
-@keyframes cardin { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
-.mini { position: relative; height: 158px; border-radius: 21px 21px 0 0; overflow: hidden; background: #0b0e15; }
+.card-scroll { position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; border-radius: inherit; scrollbar-width: thin; }
+.rim, .flash, .hair { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.rim { z-index: 5;
+  -webkit-mask-image: conic-gradient(from 0deg at 50% 50%, var(--rim, #000 0deg 360deg));
+  mask-image: conic-gradient(from 0deg at 50% 50%, var(--rim, #000 0deg 360deg)); }
+.rim::before, .rim::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.rim::before { box-shadow: inset 0 0 22px 2px rgba(var(--c), .85), inset 0 0 7px 1px rgba(var(--c), .75); }
+.rim::after { border: 1px solid rgba(var(--h), .92); }
+.hair { z-index: 4; border: 1px solid rgba(255, 255, 255, .075); }
+.flash { z-index: 3; opacity: 0;
+  background: radial-gradient(130% 75% at 50% 0%, rgba(var(--c), .55), rgba(var(--c), .16) 62%, rgba(var(--c), .06)); }
+.card-in { animation: cardin .42s var(--ease); }
+.card-in .flash { animation: flash .75s cubic-bezier(.3, .6, .3, 1) forwards; }
+.card-in .card-scroll { animation: bodyin .5s var(--ease) .1s both; }
+@keyframes cardin { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+@keyframes bodyin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.mini { position: relative; height: 158px; overflow: hidden; background: #16171c; }
 .mini canvas { width: 100%; height: 100%; display: block; }
 .mini::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(to bottom, rgba(10, 13, 21, 0) 55%, rgba(14, 18, 28, .95)), radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(5, 7, 12, .55)); }
-.x { position: absolute; top: 12px; right: 12px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line2); background: rgba(10, 13, 21, .7); cursor: pointer; display: grid; place-items: center; color: var(--ink2); padding: 0; }
+  background: linear-gradient(to bottom, rgba(23, 24, 30, 0) 58%, rgba(23, 24, 30, .97)); }
+.x { position: absolute; top: 12px; right: 12px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .14); background: rgba(30, 31, 37, .82); cursor: pointer; display: grid; place-items: center; color: var(--ink2); padding: 0; }
 .x:hover { color: var(--ink); border-color: rgba(140, 196, 255, .6); }
 .x svg { width: 12px; height: 12px; }
 .cb { padding: 4px 18px 18px; }
@@ -224,7 +242,8 @@ body.ready .ui { opacity: 1; }
 .scale-h { display: flex; justify-content: space-between; color: var(--ink2); font-size: 12px; }
 .scale-h b { color: var(--ink); font-weight: 500; }
 .scale-h b + span { color: var(--ink3); }
-.scale svg { display: block; width: 100%; height: 58px; margin-top: 6px; overflow: visible; }
+.scale .plot { height: 58px; margin-top: 6px; }
+.scale svg { display: block; width: 100%; height: 58px; overflow: visible; }
 .scale-ax { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink3); }
 .fault { margin-top: 16px; border: 1px solid rgba(255, 110, 138, .35); background: rgba(255, 59, 92, .07); border-radius: 14px; padding: 10px 12px; }
 .fault .fh { color: var(--rose2); font-size: 11px; display: flex; justify-content: space-between; }
@@ -235,7 +254,7 @@ body.ready .ui { opacity: 1; }
 .owners b { color: var(--ink); font-weight: 500; display: block; font-size: 11px; margin-bottom: 2px; }
 .list { margin-top: 14px; }
 .list .lrow { margin: 0 -8px; }
-.act { margin-top: 16px; width: 100%; height: 42px; border-radius: 13px; border: 1px solid var(--line2); background: rgba(255, 255, 255, .05); cursor: pointer; color: var(--ink); font-weight: 450; }
+.act { margin-top: 16px; width: 100%; height: 42px; border-radius: 13px; border: 1px solid rgba(255, 255, 255, .07); background: rgba(255, 255, 255, .045); cursor: pointer; color: var(--ink); font-weight: 450; }
 .act:hover { background: rgba(255, 255, 255, .09); border-color: rgba(140, 196, 255, .5); }
 .src { margin-top: 12px; font-size: 10.5px; color: var(--ink3); line-height: 1.5; }
 
@@ -251,8 +270,11 @@ body.ready .ui { opacity: 1; }
 .lab .code { font-family: var(--mono); font-size: 10px; font-weight: 700; }
 .lab small { color: var(--ink2); }
 .lab.hide { display: none; }
-#tip { position: fixed; left: 0; top: 0; z-index: 10; pointer-events: none; padding: 7px 11px; border-radius: 12px; font-size: 12px;
-  background: rgba(12, 16, 25, .93); border: 1px solid var(--line2); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); max-width: 280px; }
+#tip { position: fixed; left: 0; top: 0; z-index: 10; pointer-events: none; padding: 8px 12px; border-radius: 12px; font-size: 12px;
+  background: rgba(23, 24, 30, .96); box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 10px 30px rgba(0, 0, 0, .5); max-width: 280px;
+  --c: 61, 139, 255; --h: 172, 212, 255; }
+#tip.rose { --c: 255, 59, 92; --h: 255, 184, 197; }
+#tip .rim::before { box-shadow: inset 0 0 11px 1px rgba(var(--c), .85), inset 0 0 4px 0 rgba(var(--c), .7); }
 #tip[hidden] { display: none; }
 #tip b { font-weight: 500; display: block; }
 #tip small { color: var(--ink2); }
@@ -333,6 +355,7 @@ body.ready .ui { opacity: 1; }
   <div class="chips" id="modes"></div>
   <div class="pal-list" id="plist" role="listbox"></div>
   <div class="pal-foot" id="pfoot"></div>
+  <div class="hair"></div><div class="rim" id="palRim"></div>
 </div>
 
 <section class="hud ui" id="hud" aria-live="polite"></section>
@@ -345,8 +368,8 @@ body.ready .ui { opacity: 1; }
   <button id="zreset" type="button" aria-label="Reset view"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.2 8.6A4.9 4.9 0 1 0 4.6 4.4"/><path d="M4.4 1.8v2.8h2.8"/></svg></button>
 </nav>
 
-<article class="card" id="card" hidden></article>
-<div id="tip" hidden></div>
+<article class="card" id="card" hidden><div class="flash"></div><div class="card-scroll" id="cardBody"></div><div class="hair"></div><div class="rim" id="cardRim"></div></article>
+<div id="tip" hidden><div id="tipc"></div><div class="hair"></div><div class="rim" id="tipRim"></div></div>
 <div id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -904,7 +927,7 @@ function shiftFor(open) {
 }
 
 /* ================= selection ================= */
-const cardEl = $('#card'), hudEl = $('#hud');
+const cardEl = $('#card'), cardBody = $('#cardBody'), hudEl = $('#hud');
 let labs = [];
 function select(sel, opts = {}) {
   S.sel = sel;
@@ -912,7 +935,7 @@ function select(sel, opts = {}) {
   if (!sel) {
     clearTube(); S.net = null; S.pulse = null;
     setModes(() => 0, () => 0);
-    cardEl.hidden = true; document.body.classList.remove('has-card');
+    cardEl.hidden = true; document.body.classList.remove('has-card'); rimSources = null;
     [view.tox, view.toy] = shiftFor(false);
     renderHud(); renderPill(); renderStatsActive();
     setLabels([]);
@@ -946,7 +969,10 @@ function select(sel, opts = {}) {
     flyTo(k.lon, k.lat, dFor(16), opts.flyMs ?? 1300);
   }
   cardEl.hidden = false; document.body.classList.add('has-card');
-  cardEl.classList.remove('card-in'); void cardEl.offsetWidth; cardEl.classList.add('card-in');
+  if (!REDUCE) { cardEl.classList.remove('card-in'); void cardEl.offsetWidth; cardEl.classList.add('card-in'); }
+  drawPlot();
+  rimSources = lightPoints(sel);
+  rimOpen(cardRim);
   [view.tox, view.toy] = shiftFor(true);
   renderHud(); renderPill(); renderStatsActive();
   closePalette();
@@ -1009,14 +1035,15 @@ function renderHud() {
       <linearGradient id="lt" x1="0" x2="1"><stop offset="0" stop-color="#3d8bff" stop-opacity=".25"/><stop offset="1" stop-color="#8cc4ff"/></linearGradient></defs>
       <line x1="${x0}" x2="${x1}" y1="30" y2="30" stroke="rgba(255,255,255,.14)" stroke-width="1" stroke-dasharray="2 3"/>
       ${ticks}
-      <line id="slit" x1="${x0}" x2="${x0}" y1="30" y2="30" stroke="url(#lt)" stroke-width="2"/>
+      <polygon id="sglow" fill="#3d8bff" opacity=".22" points=""/>
+      <polygon id="slit" fill="url(#lt)" points=""/>
       <circle id="shead" cx="${x0}" cy="30" r="9" fill="url(#hd)"/>
     </svg>
     <div class="strip-ax"><span class="code">${esc(o ? (o.iso || o.name) : '')}</span><span>c ÷ 1.4682 · ${fmt(KM_S)} km/s</span><span class="code">${esc(f ? (f.iso || f.name) : '')}</span></div>
     <div class="hops-h" id="hopsh"><h3>Landings</h3><span class="cnt">${n.lands.length}</span><span class="tw">${TW}</span></div>
     <ol class="hops" id="hops">${rows || '<li class="hop off"><span class="hn">No landing points found at the ends of its drawn pieces</span></li>'}</ol>
     <div class="hud-note">${n.fromList ? 'Landing points as TeleGeography lists them; time along the drawn route to the nearest point.' : 'Landing points found within 10 km of the ends of its drawn pieces.'} Routes are TeleGeography's drawings, not surveyed paths.</div>`;
-  hudRefs = { ms: $('#ms'), lit: $('#slit'), head: $('#shead'), x0, x1, rows: [...hudEl.querySelectorAll('.hop[data-k]')] };
+  hudRefs = { ms: $('#ms'), lit: $('#slit'), glow: $('#sglow'), head: $('#shead'), x0, x1, rows: [...hudEl.querySelectorAll('.hop[data-k]')] };
   $('#hopsh').onclick = () => hudEl.classList.toggle('folded');
   hudEl.querySelectorAll('.hop button').forEach(b => b.onclick = e => {
     const k = +e.currentTarget.closest('.hop').dataset.k;
@@ -1033,7 +1060,13 @@ function tickHud(km) {
   const n = S.net;
   hudRefs.ms.textContent = fmt(msOf(km), 1);
   const x = hudRefs.x0 + (km / (n.total || 1)) * (hudRefs.x1 - hudRefs.x0);
-  hudRefs.lit.setAttribute('x2', x.toFixed(1));
+  if (x > hudRefs.x0 + 0.5) {
+    const N = 28, P = [];
+    for (let i = 0; i <= N; i++) P.push([hudRefs.x0 + (x - hudRefs.x0) * i / N, 30]);
+    const wd = i => 0.5 + 2.5 * Math.exp(-(x - P[i][0]) / 70);
+    hudRefs.lit.setAttribute('points', taperPoly(P, wd));
+    hudRefs.glow.setAttribute('points', taperPoly(P, i => wd(i) * 3.4));
+  } else { hudRefs.lit.setAttribute('points', ''); hudRefs.glow.setAttribute('points', ''); }
   hudRefs.head.setAttribute('cx', x.toFixed(1));
   for (const r of hudRefs.rows) {
     const l = n.order[+r.dataset.k];
@@ -1047,23 +1080,63 @@ function chipsFor(isos) {
   const u = [...new Set(isos.filter(Boolean))];
   return u.slice(0, 5).map(i => `<span class="cc">${esc(i)}</span>`).join('') + (u.length > 5 ? `<span class="cc more">+${u.length - 5}</span>` : '');
 }
-function scaleSvg(ci) {
-  const n = sortedKm.length, max = sortedKm[n - 1], Wd = 300, Hd = 50;
-  let d = '';
-  for (let k = 0; k <= 150; k++) { const i = Math.round(k / 150 * (n - 1)); d += (k ? 'L' : 'M') + (i / (n - 1) * Wd).toFixed(1) + ' ' + (Hd - sortedKm[i] / max * Hd).toFixed(1); }
-  const r = lenRank[ci], x = r / (n - 1) * Wd, y = Hd - C[ci].km / max * Hd;
-  const col = C[ci].fault ? '#ff8ea3' : '#8cc4ff';
-  return `<svg viewBox="0 0 ${Wd} ${Hd}" preserveAspectRatio="none" aria-hidden="true">
-    <defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-    <path d="${d} L${Wd} ${Hd} L0 ${Hd}Z" fill="url(#sg)"/>
-    <path d="${d}" fill="none" stroke="${col}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
-    <line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y.toFixed(1)}" y2="${Hd}" stroke="${col}" stroke-opacity=".5" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>
-    <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="#fff" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+/* A line that is wider near the point it is about and thinner away from it, as in the video's graphs.
+   P: points, wid(i): full width at point i. Returns the outline as SVG polygon points. */
+function taperPoly(P, wid) {
+  const A = [], B = [];
+  for (let i = 0; i < P.length; i++) {
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
+    let tx = b[0] - a[0], ty = b[1] - a[1]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+    const h = wid(i) / 2;
+    A.push((P[i][0] - ty * h).toFixed(2) + ',' + (P[i][1] + tx * h).toFixed(2));
+    B.push((P[i][0] + ty * h).toFixed(2) + ',' + (P[i][1] - tx * h).toFixed(2));
+  }
+  return A.concat(B.reverse()).join(' ');
+}
+function drawPlot() {
+  const el = $('#plot'); if (!el) return;
+  const Wd = Math.round(el.clientWidth); if (!Wd) return;
+  el.innerHTML = scaleSvg(+el.dataset.ci, Wd);
+}
+function scaleSvg(ci, Wd) {
+  const n = sortedKm.length, max = sortedKm[n - 1], Hd = 58, top = 7, bot = 52, r = lenRank[ci];
+  const X = i => i / (n - 1) * Wd, Y = km => bot - km / max * (bot - top);
+  const idx = new Set([r]); for (let k = 0; k <= 180; k++) idx.add(Math.round(k / 180 * (n - 1)));
+  const ord = [...idx].sort((a, b) => a - b), m = ord.indexOf(r);
+  const P = ord.map(i => [X(i), Y(sortedKm[i])]);
+  // distance along the curve from this cable's point, in pixels
+  const s = new Float32Array(P.length);
+  for (let i = m - 1; i >= 0; i--) s[i] = s[i + 1] + Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
+  for (let i = m + 1; i < P.length; i++) s[i] = s[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+  const w = i => 0.75 + 2.05 * Math.exp(-s[i] / 115);
+  const left = P.slice(0, m + 1), right = P.slice(m);
+  const rose = C[ci].fault, col = rose ? '255,59,92' : '61,139,255', hi = rose ? '255,142,163' : '140,196,255';
+  const [mx, my] = P[m], f1 = v => v.toFixed(1);
+  const curve = left.map((p, i) => (i ? 'L' : 'M') + f1(p[0]) + ' ' + f1(p[1])).join('');
+  const g1 = f1(top + (bot - top) / 3), g2 = f1(top + 2 * (bot - top) / 3);
+  return `<svg viewBox="0 0 ${Wd} ${Hd}" width="${Wd}" height="${Hd}" aria-hidden="true">
+    <defs>
+      <linearGradient id="sgx" gradientUnits="userSpaceOnUse" x1="0" x2="${f1(Math.max(mx, 1))}" y1="0" y2="0"><stop offset="0" stop-color="rgb(${hi})" stop-opacity=".32"/><stop offset=".6" stop-color="rgb(${hi})" stop-opacity=".62"/><stop offset="1" stop-color="rgb(${hi})"/></linearGradient>
+      <linearGradient id="sgf" gradientUnits="userSpaceOnUse" x1="0" x2="${f1(Math.max(mx, 1))}" y1="0" y2="0"><stop offset="0" stop-color="rgb(${col})" stop-opacity="0"/><stop offset="1" stop-color="rgb(${col})" stop-opacity=".24"/></linearGradient>
+      <linearGradient id="sgv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <mask id="sgm" maskUnits="userSpaceOnUse" x="0" y="0" width="${Wd}" height="${Hd}"><rect x="0" y="${f1(top)}" width="${Wd}" height="${f1(bot - top)}" fill="url(#sgv)"/></mask>
+      <linearGradient id="sgd" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f1(my)}" y2="${bot}"><stop offset="0" stop-color="rgb(${hi})" stop-opacity=".75"/><stop offset="1" stop-color="rgb(${hi})" stop-opacity="0"/></linearGradient>
+      <radialGradient id="sgh"><stop offset="0" stop-color="rgb(${hi})" stop-opacity=".8"/><stop offset=".45" stop-color="rgb(${col})" stop-opacity=".35"/><stop offset="1" stop-color="rgb(${col})" stop-opacity="0"/></radialGradient>
+    </defs>
+    <line x1="0" x2="${Wd}" y1="${g1}" y2="${g1}" stroke="rgba(255,255,255,.07)" stroke-dasharray="2 3"/>
+    <line x1="0" x2="${Wd}" y1="${g2}" y2="${g2}" stroke="rgba(255,255,255,.07)" stroke-dasharray="2 3"/>
+    <path d="${curve} L${f1(mx)} ${bot} L0 ${bot}Z" fill="url(#sgf)" mask="url(#sgm)"/>
+    ${right.length > 1 ? `<polygon points="${taperPoly(right, i => w(i + m))}" fill="rgba(${hi},.26)"/>` : ''}
+    ${left.length > 1 ? `<polygon points="${taperPoly(left, i => w(i) * 3.4)}" fill="rgb(${col})" opacity=".14"/>
+    <polygon points="${taperPoly(left, w)}" fill="url(#sgx)"/>` : ''}
+    <line x1="${f1(mx)}" x2="${f1(mx)}" y1="${f1(my)}" y2="${bot}" stroke="url(#sgd)" stroke-width="1"/>
+    <circle cx="${f1(mx)}" cy="${f1(my)}" r="10" fill="url(#sgh)"/>
+    <circle cx="${f1(mx)}" cy="${f1(my)}" r="2.6" fill="#fff"/>
   </svg>`;
 }
 function renderCableCard(ci, keepScroll) {
   const c = C[ci], d = c.d, n = S.net, rose = !!c.fault;
-  const top = keepScroll ? cardEl.scrollTop : 0;
+  const top = keepScroll ? cardBody.scrollTop : 0;
   cardEl.classList.toggle('rose', rose);
   const isos = n.lands.map(l => l.iso || l.country);
   const owners = d && d.owners ? d.owners.split(', ') : [];
@@ -1077,7 +1150,7 @@ function renderCableCard(ci, keepScroll) {
   const nTot = sortedKm.length, rank = nTot - lenRank[ci];
   const pct = Math.floor(lenRank[ci] / (nTot - 1) * 100);
   const f = rose ? c.f.items[0] : null;
-  cardEl.innerHTML = `
+  cardBody.innerHTML = `
     <div class="mini"><canvas id="minicv"></canvas><button class="x" id="cx" type="button" aria-label="Close">${ICON_X}</button></div>
     <div class="cb">
       <div class="crow">${chipsFor(isos)}${owners.length ? `<button class="owners-chip" id="ownb" type="button">${owners.length} owner${owners.length > 1 ? 's' : ''}</button>` : ''}</div>
@@ -1091,7 +1164,7 @@ function renderCableCard(ci, keepScroll) {
       </div>
       <div class="scale">
         <div class="scale-h"><span>Global scale, by drawn length</span><span><b>${ord(pct)} pct</b> <span>· #${rank} of ${nTot}</span></span></div>
-        ${scaleSvg(ci)}
+        <div class="plot" id="plot" data-ci="${ci}"></div>
         <div class="scale-ax"><span>${fmt(sortedKm[0])} km</span><span>${fmt(sortedKm[nTot - 1] / 1000)}k km</span></div>
       </div>
       ${f ? `<div class="fault"><div class="fh"><span>Repair reported</span><span>${esc(f.s)} · ${esc(day(f.at))}</span></div>
@@ -1101,11 +1174,12 @@ function renderCableCard(ci, keepScroll) {
       <div class="src">Route and ${d ? 'details' : 'name'}: TeleGeography Submarine Cable Map, CC BY-SA 4.0, read ${esc(META.readTxt)}.
         <a href="https://www.submarinecablemap.com/submarine-cable/${encodeURIComponent(c.id)}" target="_blank" rel="noopener">Open on submarinecablemap.com</a>${f ? `<br>Repair report: SubTel Forum, matched by the cable's name, read ${esc(META.faultsTxt)}.` : ''}</div>
     </div>`;
-  cardEl.scrollTop = top;
+  cardBody.scrollTop = top;
   $('#cx').onclick = () => select(null);
   const ob = $('#ownb'); if (ob) ob.onclick = () => { const o = $('#owners'); o.hidden = !o.hidden; };
   const ow = $('#own'); if (ow) ow.onclick = () => toast(`<b>In World Watch</b> this opens Connections and looks up ${esc(owners.slice(0, 4).join(', '))}${owners.length > 4 ? ' and ' + (owners.length - 4) + ' more' : ''} in GLEIF and Wikidata.`);
-  drawMini($('#minicv'), [ci], { color: rose ? '#ff6b86' : '#8cc4ff', dots: n.lands.map(l => [L[l.li][0], L[l.li][1]]) });
+  drawMini($('#minicv'), [ci], { color: rose ? '#ff3b5c' : '#5aa2ff', dots: n.lands.map(l => [L[l.li][0], L[l.li][1]]) });
+  drawPlot();
 }
 function renderPlaceCard(sel) {
   let title, sub, cables, extra = '', lon, lat, circle = null, chips = '';
@@ -1122,7 +1196,7 @@ function renderPlaceCard(sel) {
   }
   const nf = cables.filter(ci => C[ci].fault).length;
   cardEl.classList.toggle('rose', false);
-  cardEl.innerHTML = `
+  cardBody.innerHTML = `
     <div class="mini"><canvas id="minicv"></canvas><button class="x" id="cx" type="button" aria-label="Close">${ICON_X}</button></div>
     <div class="cb">
       <div class="crow">${chips}</div>
@@ -1137,13 +1211,13 @@ function renderPlaceCard(sel) {
     </div>`;
   $('#cx').onclick = () => select(null);
   cardEl.querySelectorAll('.lrow[data-ci]').forEach(r => r.onclick = () => select({ kind: 'cable', i: +r.dataset.ci }));
-  drawMini($('#minicv'), cables, { color: '#8cc4ff', center: [lon, lat], dots: [[lon, lat]], circle, minSpan: 14 });
+  drawMini($('#minicv'), cables, { color: '#5aa2ff', center: [lon, lat], dots: [[lon, lat]], circle, minSpan: 14 });
 }
 function drawMini(cv, cis, o) {
   const dpr = Math.min(devicePixelRatio || 1, 2), Wc = cv.clientWidth || 344, Hc = cv.clientHeight || 158;
   cv.width = Wc * dpr; cv.height = Hc * dpr;
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = '#0b0e15'; g.fillRect(0, 0, Wc, Hc);
+  g.fillStyle = '#16171c'; g.fillRect(0, 0, Wc, Hc);
   let ref = o.center ? o.center[0] : null;
   if (ref === null) { const f = frameOf(C[cis[0]]); ref = f.lon; }
   const un = lo => { let d = lo - ref; while (d > 180) d -= 360; while (d < -180) d += 360; return ref + d; };
@@ -1166,6 +1240,7 @@ function drawMini(cv, cis, o) {
     const T = Math.min(y1, 90), B = Math.max(y0, -90);
     g.drawImage(IMG, (Lft - lo0) * ppd, (90 - T) * ppd, (Rgt - Lft) * ppd, (T - B) * ppd, (Lft - x0) * s, (y1 - T) * s, (Rgt - Lft) * s, (T - B) * s);
   }
+  g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgb(8,7,5)'; g.fillRect(0, 0, Wc, Hc); g.globalCompositeOperation = 'source-over';
   const X = lo => (un(lo) - x0) * s, Y = la => (y1 - la) * s;
   g.lineJoin = 'round'; g.lineCap = 'round';
   const path = () => { g.beginPath(); for (const ci of cis) for (const f of C[ci].p) { for (let i = 0; i < f.length; i += 2) { const px = X(f[i]), py = Y(f[i + 1]); if (i) g.lineTo(px, py); else g.moveTo(px, py); } } };
@@ -1174,9 +1249,121 @@ function drawMini(cv, cis, o) {
     g.beginPath(); g.arc(X(o.circle.lon), Y(o.circle.lat), r, 0, 6.283);
     g.fillStyle = 'rgba(140,196,255,.08)'; g.fill(); g.setLineDash([3, 3]); g.strokeStyle = 'rgba(200,225,255,.6)'; g.lineWidth = 1; g.stroke(); g.setLineDash([]);
   }
-  path(); g.strokeStyle = o.color; g.globalAlpha = 0.22; g.lineWidth = 5; g.stroke();
-  path(); g.globalAlpha = 1; g.lineWidth = 1.3; g.stroke();
-  for (const [lo, la] of o.dots || []) { g.beginPath(); g.arc(X(lo), Y(la), 2.2, 0, 6.283); g.fillStyle = '#fff'; g.fill(); }
+  g.save(); g.shadowColor = o.color; g.shadowBlur = 9;
+  path(); g.strokeStyle = o.color; g.lineWidth = 1.7; g.stroke(); g.restore();
+  path(); g.strokeStyle = o.color; g.lineWidth = 1.2; g.stroke();
+  g.save(); g.shadowColor = o.color; g.shadowBlur = 6; g.fillStyle = '#fff';
+  for (const [lo, la] of o.dots || []) { g.beginPath(); g.arc(X(lo), Y(la), 2.2, 0, 6.283); g.fill(); }
+  g.restore();
+}
+
+
+/* ================= rim light =================
+   As in the video, a panel's edge is lit from inside. Here the light means something: each stretch of
+   the edge is as bright as the thing the panel is about (the selected cable's drawn route, the landing
+   point, the chokepoint; for the tooltip the hovered point; for the finder the button that opened it)
+   is near it on screen. The colour is the item's state. Drawn with CSS: an inset glow and a 1 px rim,
+   masked by a conic gradient whose stops are these brightnesses. */
+const RIM_N = 72, rims = new Map();
+let rimSources = null;
+const cardRim = $('#cardRim'), tipRim = $('#tipRim'), palRim = $('#palRim');
+function rimState(el) {
+  let st = rims.get(el);
+  if (!st) { st = { el, cur: new Float32Array(RIM_N).fill(1), tgt: new Float32Array(RIM_N).fill(1), applied: '', w: 0, h: 0, r: 0, pts: null, key: '' }; rims.set(el, st); }
+  return st;
+}
+function rimGeom(st, w, h, r) {
+  if (st.pts && st.w === w && st.h === h && st.r === r) return;
+  st.w = w; st.h = h; st.r = r = Math.min(r, w / 2, h / 2);
+  const sl = w - 2 * r, sh = h - 2 * r, arc = Math.PI * r / 2, total = 2 * sl + 2 * sh + 4 * arc;
+  // point on the edge and its outward normal, clockwise from the top centre
+  const arcAt = (cx, cy, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a), Math.cos(a), Math.sin(a)];
+  const at = q => {
+    if (q < sl / 2) return [w / 2 + q, 0, 0, -1]; q -= sl / 2;
+    if (q < arc) return arcAt(w - r, r, -Math.PI / 2 + q / r); q -= arc;
+    if (q < sh) return [w, r + q, 1, 0]; q -= sh;
+    if (q < arc) return arcAt(w - r, h - r, q / r); q -= arc;
+    if (q < sl) return [w - r - q, h, 0, 1]; q -= sl;
+    if (q < arc) return arcAt(r, h - r, Math.PI / 2 + q / r); q -= arc;
+    if (q < sh) return [0, h - r - q, -1, 0]; q -= sh;
+    if (q < arc) return arcAt(r, r, Math.PI + q / r); q -= arc;
+    return [r + q, 0, 0, -1];
+  };
+  st.pts = [];
+  for (let k = 0; k < RIM_N; k++) {
+    const [x, y, nx, ny] = at(k / RIM_N * total);
+    let a = Math.atan2(x - w / 2, -(y - h / 2)) * R2D; if (a < 0) a += 360;
+    st.pts.push([x, y, k ? a : 0, nx, ny]);
+  }
+}
+function rimAim(st, rect, src) {
+  const t = st.tgt;
+  if (!src.length) { for (let k = 0; k < RIM_N; k++) t[k] = 0.22 + 0.3 * Math.max(0, Math.cos(st.pts[k][2] * D2R)); return; }
+  const S = 0.1 * (rect.width + rect.height), raw = new Float32Array(RIM_N);
+  let dmin = Infinity;
+  for (let k = 0; k < RIM_N; k++) {
+    const [ex, ey, , nx, ny] = st.pts[k], px = rect.left + ex, py = rect.top + ey;
+    let sum = 0;
+    for (const p of src) {
+      const dx = p[0] - px, dy = p[1] - py, d = Math.hypot(dx, dy) || 1;
+      if (d < dmin) dmin = d;
+      // light falls on the stretch of edge that faces it; what lies behind the panel counts for less
+      const inside = p[0] > rect.left && p[0] < rect.left + rect.width && p[1] > rect.top && p[1] < rect.top + rect.height;
+      sum += Math.exp(-d / S) * (0.25 + 0.75 * Math.max(0, (dx * nx + dy * ny) / d)) * (inside ? 0.3 : 1);
+    }
+    raw[k] = sum;
+  }
+  let mx = 0;
+  const sm = new Float32Array(RIM_N);
+  for (let k = 0; k < RIM_N; k++) {
+    const g = j => raw[(k + j + RIM_N) % RIM_N];
+    sm[k] = (g(-2) + 2 * g(-1) + 3 * g(0) + 2 * g(1) + g(2)) / 9; if (sm[k] > mx) mx = sm[k];
+  }
+  const far = 0.6 + 0.4 * Math.exp(-dmin / 520);     // a thing far from the panel lights it less
+  for (let k = 0; k < RIM_N; k++) t[k] = far * (0.06 + 0.94 * Math.pow(sm[k] / (mx || 1), 1.5));
+}
+function rimPaint(st, dt) {
+  const a = dt == null ? 1 : 1 - Math.exp(-dt * 6);
+  for (let k = 0; k < RIM_N; k++) st.cur[k] += (st.tgt[k] - st.cur[k]) * a;
+  let str = '';
+  for (let k = 0; k < RIM_N; k++) str += `rgba(0,0,0,${st.cur[k].toFixed(3)}) ${st.pts[k][2].toFixed(1)}deg,`;
+  str += `rgba(0,0,0,${st.cur[0].toFixed(3)}) 360deg`;
+  if (str !== st.applied) { st.el.style.setProperty('--rim', str); st.applied = str; }
+}
+function rimOpen(el) { const st = rimState(el); st.key = ''; if (!REDUCE) st.cur.fill(1); }
+function rimStatic(el, rect, src, r) { const st = rimState(el); rimGeom(st, rect.width, rect.height, r); rimAim(st, rect, src); rimPaint(st, null); }
+function lightPoints(sel) {
+  const out = [], add = (lo, la) => { const v = dirV(lo, la, R_TUBE); out.push(v.x, v.y, v.z); };
+  if (sel.kind === 'cable') {
+    const ds = C[sel.i].p.filter(f => f.length >= 4).map(densify);
+    const n = ds.reduce((a, d) => a + d.lon.length, 0), step = Math.max(1, Math.ceil(n / 320));
+    for (const d of ds) { for (let i = 0; i < d.lon.length; i += step) add(d.lon[i], d.lat[i]); add(d.lon[d.lon.length - 1], d.lat[d.lat.length - 1]); }
+  } else if (sel.kind === 'landing') add(L[sel.i][0], L[sel.i][1]);
+  else add(CHOKES[sel.i].lon, CHOKES[sel.i].lat);
+  return new Float32Array(out);
+}
+const _q = new THREE.Vector3();
+function screenOf(arr) {
+  const out = [], cp = camera.position;
+  for (let i = 0; i < arr.length; i += 3) {
+    const x = arr[i], y = arr[i + 1], z = arr[i + 2];
+    if (x * cp.x + y * cp.y + z * cp.z <= x * x + y * y + z * z + 0.02) continue;   // behind the Earth
+    _q.set(x, y, z).project(camera);
+    out.push([(_q.x + 1) / 2 * W, (1 - _q.y) / 2 * H]);
+  }
+  return out;
+}
+function rimCard(dt) {
+  if (cardEl.hidden || !rimSources) return;
+  const st = rimState(cardRim), b = cardEl.getBoundingClientRect();
+  const rc = { left: b.left, top: b.top, width: cardEl.offsetWidth, height: cardEl.offsetHeight };
+  const key = [cam.lon, cam.lat, cam.d, view.ox, view.oy, rc.left, rc.top, rc.width, rc.height].map(v => v.toFixed(2)).join();
+  if (key !== st.key) {
+    st.key = key;
+    rimGeom(st, rc.width, rc.height, parseFloat(getComputedStyle(cardEl).borderTopLeftRadius) || 22);
+    rimAim(st, rc, screenOf(rimSources));
+  }
+  rimPaint(st, REDUCE ? null : dt);
 }
 
 /* ================= labels on the globe ================= */
@@ -1252,9 +1439,12 @@ function showTip(hit, x, y) {
   let h;
   if (hit.kind === 'cable') { const c = C[hit.i]; h = `<b>${esc(c.n)}</b><small>${fmt(c.km)} km drawn${c.fault ? ' · <span class="r">repair reported</span>' : ''}</small>`; }
   else h = `<b>${esc(L[hit.i][2])}</b><small>Landing point</small>`;
-  tipEl.innerHTML = h; tipEl.hidden = false;
+  $('#tipc').innerHTML = h; tipEl.hidden = false;
+  tipEl.classList.toggle('rose', hit.kind === 'cable' && C[hit.i].fault);
   const r = tipEl.getBoundingClientRect();
-  tipEl.style.transform = `translate(${Math.min(x + 14, W - r.width - 8)}px,${Math.min(y + 14, H - r.height - 8)}px)`;
+  const tx = Math.min(x + 14, W - r.width - 8), ty = Math.min(y + 14, H - r.height - 8);
+  tipEl.style.transform = `translate(${tx}px,${ty}px)`;
+  rimStatic(tipRim, { left: tx, top: ty, width: r.width, height: r.height }, [[x, y]], 12);
 }
 function hideTip() { tipEl.hidden = true; }
 
@@ -1380,6 +1570,9 @@ function renderPalette() {
     r.onmousemove = () => { if (pal.act !== +r.dataset.n) { pal.act = +r.dataset.n; mark(); } };
   });
   $('#pfoot').textContent = `${fmt(C.length)} cables and ${fmt(L.length)} landing points · TeleGeography, read ${META.readTxt}`;
+  // the finder's edge is lit from the button that opened it
+  const pe = $('#palette'), pr = pe.getBoundingClientRect(), pb = $('#pill').getBoundingClientRect();
+  rimStatic(palRim, { left: pr.left, top: pr.top, width: pe.offsetWidth, height: pe.offsetHeight }, [[pb.left + pb.width / 2, pb.top + pb.height / 2]], 18);
 }
 function mark() { $('#plist').querySelectorAll('.pal-row').forEach(r => r.classList.toggle('act', +r.dataset.n === pal.act)); const a = $('#plist .pal-row.act'); if (a) a.scrollIntoView({ block: 'nearest' }); }
 function bindPalette() {
@@ -1431,6 +1624,7 @@ function resize() {
   [view.tox, view.toy] = shiftFor(!!S.sel);
   lines.material.uniforms.uK.value = PR > 1.4 ? 1.45 : 1;
   cam.d = clamp(cam.d, ...dLimits());
+  drawPlot();
 }
 let last = performance.now();
 function frame(now) {
@@ -1482,6 +1676,7 @@ function frame(now) {
   for (const l of faultLabs) placeLab(l);
   for (const l of labs) placeLab(l);
   if (hoverLab) placeLab(hoverLab);
+  rimCard(dt);
   requestAnimationFrame(frame);
 }
 
