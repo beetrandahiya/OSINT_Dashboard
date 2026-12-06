@@ -3,6 +3,7 @@
 import {ago, esc, local, ownerLink} from './util.js';
 import {shipFlag, flagImg} from './flags.js';
 import {eyeOn, eyeImages} from './eyeicons.js';
+import {streakFeatures} from './streak.js';
 // God's eye: the symbol for the kind of ship its AIS message gives; a ship that gives none gets the plain hull (cargo)
 const SHIP_EYE = {'Cargo ship': 'cargo', 'Tanker': 'tanker_s', 'Passenger ship': 'passenger', 'Tug': 'tug', 'Port tender': 'tug', 'Dredger': 'tug',
   'Pilot vessel': 'sar', 'Search and rescue vessel': 'sar', 'Military vessel': 'warship_s', 'Sailing vessel': 'sailing', 'Pleasure craft': 'pleasure',
@@ -38,7 +39,7 @@ function drawTrail() {
   const id = trailFor.ships || trailFor.warships, s = list.find(x => 'ship:' + x.mmsi === id);
   const pts = trailPts.map(p => [p[0], p[1]]);
   if (s && pts.length) pts.push([s.lon, s.lat]);
-  trailMap.getSource('ww-ship-trail').setData({type: 'FeatureCollection', features: pts.length > 1 ? [{type: 'Feature', geometry: {type: 'LineString', coordinates: pts}, properties: {}}] : []});
+  trailMap.getSource('ww-ship-trail').setData({type: 'FeatureCollection', features: streakFeatures(pts, 2.5)});   // fine at its oldest point, full width at the ship
 }
 setInterval(() => { if (trailFor.ships || trailFor.warships) loadTrail(); }, 60000);
 export async function fillShip() {
@@ -75,7 +76,7 @@ const shipsLayer = {
   id: 'ships', title: 'Ships', color: ['#a2845e', '#c4a57b'], feeds: {ships: 60}, layers: ['ww-ships'],
   addTo(map) {
     map.addSource('ww-ship-trail', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
-    map.addLayer({id: 'ww-ship-trail', type: 'line', source: 'ww-ship-trail', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-width': 2.5, 'line-opacity': 0.85}});
+    map.addLayer({id: 'ww-ship-trail', type: 'line', source: 'ww-ship-trail', layout: {'line-cap': 'butt', 'line-join': 'round'}, paint: {'line-width': ['get', 'w'], 'line-opacity': ['*', 0.85, ['get', 'o']]}});
     trailMap = map;
     map.addSource('ww-ships', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addLayer({id: 'ww-ships', type: 'symbol', source: 'ww-ships', layout: {'icon-image': ['get', 'icon'], 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map',

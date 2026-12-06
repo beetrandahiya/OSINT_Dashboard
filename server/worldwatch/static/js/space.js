@@ -8,6 +8,7 @@ import {propagate, gstime} from '../vendor/satellite/propagation.js';
 import {eciToGeodetic, degreesLat, degreesLong, eciToEcf, ecfToLookAngles} from '../vendor/satellite/transforms.js';
 import {ago, esc, local, now, utc} from './util.js';
 import {satFlags, flagText, flagsHtml} from './flags.js';
+import {widthAt, opacityAt} from './streak.js';
 
 const ISS = 25544, EARTH_KM = 6371;
 let baseIds = new Set();   // satellites from the main CelesTrak feed (the rest came with the spy-satellite feed)
@@ -93,12 +94,34 @@ function place(lon, lat, km) {
   if (disc > 0) { const t = (-bb - Math.sqrt(disc)) / (2 * a); if (t > 0 && t < 0.9995) return null; }
   return [((M[0] * p[0] + M[4] * p[1] + M[8] * p[2] + M[12]) / w + 1) / 2 * view.w, (1 - (M[1] * p[0] + M[5] * p[1] + M[9] * p[2] + M[13]) / w) / 2 * view.h];
 }
-// One whole orbit as a ring in space, frozen at this instant (the Earth turns beneath it as time passes).
+// One whole orbit as a ring in space, frozen at the instant t the satellite is drawn at (the Earth turns beneath it as
+// time passes): half an orbit behind the satellite and half ahead, 96 pieces in all; RING_AT is the satellite itself.
+const RING_AT = 48;
 function ringOf(s, t) {
   const g = gstime(new Date(t * 1000)), P = period(s) * 60, pts = [];
-  for (let i = 0; i <= 96; i++) { const pv = propagate(s.rec, new Date((t + i / 96 * P) * 1000)); if (!pv?.position) continue;
+  for (let i = -RING_AT; i <= RING_AT; i++) { const pv = propagate(s.rec, new Date((t + i / 96 * P) * 1000));
+    if (!pv?.position) { pts.push(null); continue; }
     const gd = eciToGeodetic(pv.position, g); pts.push([degreesLong(gd.longitude), degreesLat(gd.latitude), gd.height]); }
   return pts;
+}
+// The orbit through a satellite. The half it has just flown is a streak (streak.js): fine and faint half an orbit back,
+// growing to full width at the satellite. The half ahead is a thin faint line of even width: where it will be, worked
+// out from its orbit data, so it is kept visibly apart from where it has been. Each piece is drawn only where it is in
+// view (the Earth hides the rest).
+const AHEAD_W = 0.8, AHEAD_O = 0.35;
+function orbitRing(x, ring, color, full, alpha) {
+  const q = ring.map(p => p && place(p[0], p[1], p[2]));
+  x.strokeStyle = color; x.lineCap = 'butt';   // butt: faint pieces meet without overlapping
+  for (let i = 0; i < RING_AT; i++) {
+    const a = q[i], b = q[i + 1]; if (!a || !b) continue;
+    const f = (i + 1) / RING_AT;
+    x.lineWidth = widthAt(f, full); x.globalAlpha = alpha * opacityAt(f);
+    x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke();
+  }
+  x.lineWidth = AHEAD_W; x.globalAlpha = alpha * AHEAD_O; x.beginPath();
+  let pen = false;
+  for (let i = RING_AT; i < q.length; i++) { const p = q[i]; if (!p) { pen = false; continue; } if (pen) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); pen = true; }
+  x.stroke(); x.globalAlpha = 1;
 }
 function stroke(x, pts, color, width, alpha) {   // a 3D line: drawn where it is in view, broken where the Earth hides it
   x.strokeStyle = color; x.lineWidth = width; x.globalAlpha = alpha; x.beginPath();
@@ -172,8 +195,10 @@ function drawHeights() {
   const dark = darkQ.matches, edge = dark ? '#1c1c1e' : '#ffffff', ink = dark ? '#f2f2f7' : '#1c1c1e', red = dark ? '#ff453a' : '#ff3b30', picked = sel && byId(sel), t = now();
   if (picked?.pos && !following) spotlight(x, picked, dark);
   for (const s of [issSat, picked].filter((v, i, a) => v && a.indexOf(v) === i)) {
-    if (!s.ring || t - s.ringAt > 20) { s.ring = ringOf(s, t); s.ringAt = t; }
-    stroke(x, s.ring, tint(s, dark), s === picked ? 2 : 1.2, s === picked ? 0.95 : 0.55);
+    // worked out for the moment the dot is drawn at (positions move every 2 s), so the streak ends exactly at the dot
+    const at = s.pos?.t ?? t;
+    if (!s.ring || (s.pos?.t ? s.ringAt !== at : t - s.ringAt > 20)) { s.ring = ringOf(s, at); s.ringAt = at; }
+    orbitRing(x, s.ring, tint(s, dark), s === picked ? 2.6 : 1.6, s === picked ? 0.95 : 0.6);
   }
   for (const s of sats) {
     if (!s.pos) continue;
@@ -238,7 +263,7 @@ function tick(map) {
   const t = now(), flat = !isGlobe(), feats = [];
   for (const s of sats) {
     const p = where(s.rec, t); if (!p) continue;
-    s.pos = p;
+    p.t = t; s.pos = p;
     if (flat) feats.push({type: 'Feature', geometry: {type: 'Point', coordinates: [p.lon, p.lat]}, properties: {id: 'sat:' + s.id, iss: s.id === ISS, cls: s.cls, spy: !!s.spy, label: s.id === ISS ? 'ISS' : ''}});
   }
   // dots on the flat map only; on the globe the canvas draws them, so the source is emptied once, not every tick
@@ -396,7 +421,7 @@ export const satellites = {
       <button class="btn" data-act="follow">${following ? 'Leave the satellite' : 'Look down from it'}</button>
       <p class="links"><a class="link" href="https://celestrak.org/satcat/table-satcat.php?CATNR=${s.id}" target="_blank" rel="noopener">CelesTrak catalogue entry</a>
       <a class="link" href="https://www.watched.earth" target="_blank" rel="noopener">watched.earth: which satellites passed over a place, and their pictures</a></p>
-      <p class="source">Calculated here, now, from ${s.source === 'amateur observers' ? 'the amateur observers\' orbit data' : 'CelesTrak\'s orbit data'} (fetched ${(i => i ? ago(i.fetched) : 'at an unknown time')(baseIds.has(s.id) ? satInfo : reconInfo)}) with the standard SGP4 model; the older the orbit data, the less exact. On the globe: the ring is its orbit at this moment, the lit patch is everything it has in line of sight, the cone joins the two. That is geometry: where a camera on board points is not published. "Look down from it" puts the map's camera at the satellite's own point in space, facing straight down with north up, and rides along (drag the map to take the camera back; "Leave the satellite" returns to your view); the picture is our map through a 37° lens, not a live image. The flat map shows a dot at the point beneath it.</p>`;
+      <p class="source">Calculated here, now, from ${s.source === 'amateur observers' ? 'the amateur observers\' orbit data' : 'CelesTrak\'s orbit data'} (fetched ${(i => i ? ago(i.fetched) : 'at an unknown time')(baseIds.has(s.id) ? satInfo : reconInfo)}) with the standard SGP4 model; the older the orbit data, the less exact. On the globe: the ring is its orbit at this moment (the half it has just flown thickens up to it; the thin half ahead is where it will be), the lit patch is everything it has in line of sight, the cone joins the two. That is geometry: where a camera on board points is not published. "Look down from it" puts the map's camera at the satellite's own point in space, facing straight down with north up, and rides along (drag the map to take the camera back; "Leave the satellite" returns to your view); the picture is our map through a 37° lens, not a live image. The flat map shows a dot at the point beneath it.</p>`;
   },
 };
 let ride = null;           // while riding: the view to go back to, and whether the map was flat before

@@ -5,6 +5,7 @@ import {every} from './prefs.js';
 import {ago, esc, spyPass} from './util.js';
 import {planeFlag, flagImg} from './flags.js';
 import {liveAt} from './aircraft.js';
+import {streakFeatures} from './streak.js';
 const flagOf = a => { const f = planeFlag(a.hex); return f ? ' ' + flagImg(f.cc, f.name) : ''; };
 
 let data = {orbits: [], tankers: [], now: 0, fetched: null}, maps = [];
@@ -36,7 +37,9 @@ export const orbits = {
   about: () => 'Military aircraft circling or flying racetracks: surveillance, airborne warning, drones, tankers.',
   addTo(map) {
     map.addSource('ww-orbits', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
-    map.addLayer({id: 'ww-orbit-path', type: 'line', source: 'ww-orbits', filter: ['==', ['geometry-type'], 'LineString'], paint: {'line-width': 1.6, 'line-opacity': 0.8}});
+    // the path is a streak (streak.js): old turns fine and faint, the newest one at full width, ending at its latest position
+    map.addLayer({id: 'ww-orbit-path', type: 'line', source: 'ww-orbits', filter: ['==', ['geometry-type'], 'LineString'], layout: {'line-cap': 'butt', 'line-join': 'round'},
+      paint: {'line-width': ['get', 'w'], 'line-opacity': ['*', 0.85, ['get', 'o']]}});
     map.addLayer({id: 'ww-orbit-ring', type: 'circle', source: 'ww-orbits', filter: ['==', ['geometry-type'], 'Point'],
       paint: {'circle-radius': 9, 'circle-opacity': 0.18, 'circle-stroke-width': 2}});
     map.addLayer({id: 'ww-orbit-label', type: 'symbol', source: 'ww-orbits', filter: ['==', ['geometry-type'], 'Point'],
@@ -58,7 +61,7 @@ export const orbits = {
     const f = [];
     for (const o of data.orbits) {
       const props = {id: 'orbit:' + o.hex, kind: o.kind, label: `${name(o)} · ${dur(data.now - o.since)}`};
-      f.push({type: 'Feature', geometry: {type: 'LineString', coordinates: o.path}, properties: props});
+      f.push(...streakFeatures(o.path, 2.2, props));   // the path comes oldest first (patterns.py)
       f.push({type: 'Feature', geometry: {type: 'Point', coordinates: [o.lon, o.lat]}, properties: props});
     }
     map.getSource('ww-orbits')?.setData({type: 'FeatureCollection', features: f});

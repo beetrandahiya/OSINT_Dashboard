@@ -14,6 +14,7 @@
 // zoomed in to MODEL_ZOOM - 1. Until they are ready every aircraft stays a flat icon (isOn() is false and the icon
 // layers keep their full zoom range; aircraft.js narrows them in onReady). Loading them at start delayed the map.
 import {maxModels, prefs} from './prefs.js';
+import {widthAt, opacityAt} from './streak.js';
 let THREE = null, loader = null, booting = null, glOf = null;
 
 export const MODEL_ZOOM = 7;
@@ -84,19 +85,20 @@ function template(spec) {
   return g && typeof g === 'object' ? g : null;
 }
 
-// ---- a line of constant screen width in 3D (WebGL lines are always 1 px) ----
+// ---- a line of set screen width in 3D (WebGL lines are always 1 px); `wide` scales the width per point, so the
+// flown path can taper from a fine line at its oldest point to full width at the aircraft (streak.js) ----
 const ribbonMat = (dash) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false,
   uniforms: {res: {value: new THREE.Vector2(1, 1)}, width: {value: 3}, color: {value: new THREE.Color('#5856d6')}, opacity: {value: 1}, dash: {value: dash ? 1 : 0}},
   vertexShader: `
-    attribute vec3 prev; attribute vec3 next; attribute float side; attribute float along; attribute float fade;
+    attribute vec3 prev; attribute vec3 next; attribute float side; attribute float along; attribute float fade; attribute float wide;
     uniform vec2 res; uniform float width; varying float vAlong; varying float vFade;
     void main() {
       mat4 pm = projectionMatrix * modelViewMatrix;
       vec4 c = pm * vec4(position, 1.0), p = pm * vec4(prev, 1.0), n = pm * vec4(next, 1.0);
       vec2 sp = p.xy / p.w * res, sn = n.xy / n.w * res;
       vec2 d = sn - sp; d = length(d) < 1e-4 ? vec2(1.0, 0.0) : normalize(d);
-      c.xy += vec2(-d.y, d.x) * side * width / res * c.w;
+      c.xy += vec2(-d.y, d.x) * side * width * wide / res * c.w;
       gl_Position = c; vAlong = along; vFade = fade;
     }`,
   fragmentShader: `
@@ -111,22 +113,22 @@ function ribbon(dash) {
   mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 2; mesh.n = 0;
   return mesh;
 }
-// pts: [[x, y, z] in the centre frame]; along: dash phase per point; fade: opacity per point
-function setRibbon(mesh, pts, along, fade) {
+// pts: [[x, y, z] in the centre frame]; along: dash phase per point; fade: opacity per point; wide: width share per point
+function setRibbon(mesh, pts, along, fade, wide) {
   const n = pts.length;
   mesh.visible = n > 1;
   if (n < 2) return;
   const g = mesh.geometry;
   if (mesh.n !== n) {
     mesh.n = n;
-    for (const [k, s] of [['position', 3], ['prev', 3], ['next', 3], ['side', 1], ['along', 1], ['fade', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 2 * s), s));
+    for (const [k, s] of [['position', 3], ['prev', 3], ['next', 3], ['side', 1], ['along', 1], ['fade', 1], ['wide', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 2 * s), s));
     const idx = [];
     for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setIndex(idx);
     const side = g.attributes.side.array; for (let i = 0; i < n; i++) { side[i * 2] = 1; side[i * 2 + 1] = -1; }
     g.attributes.side.needsUpdate = true;
   }
-  const P = g.attributes.position.array, Pr = g.attributes.prev.array, Nx = g.attributes.next.array, A = g.attributes.along.array, F = g.attributes.fade.array;
+  const P = g.attributes.position.array, Pr = g.attributes.prev.array, Nx = g.attributes.next.array, A = g.attributes.along.array, F = g.attributes.fade.array, W = g.attributes.wide.array;
   for (let i = 0; i < n; i++) {
     const c = pts[i], p = pts[Math.max(0, i - 1)], q = pts[Math.min(n - 1, i + 1)];
     for (let s = 0; s < 2; s++) {
@@ -134,10 +136,10 @@ function setRibbon(mesh, pts, along, fade) {
       P[v] = c[0]; P[v + 1] = c[1]; P[v + 2] = c[2];
       Pr[v] = p[0]; Pr[v + 1] = p[1]; Pr[v + 2] = p[2];
       Nx[v] = q[0]; Nx[v + 1] = q[1]; Nx[v + 2] = q[2];
-      A[i * 2 + s] = along[i]; F[i * 2 + s] = fade[i];
+      A[i * 2 + s] = along[i]; F[i * 2 + s] = fade[i]; W[i * 2 + s] = wide[i];
     }
   }
-  for (const k of ['position', 'prev', 'next', 'along', 'fade']) g.attributes[k].needsUpdate = true;
+  for (const k of ['position', 'prev', 'next', 'along', 'fade', 'wide']) g.attributes[k].needsUpdate = true;
 }
 let trail, route;
 
@@ -278,13 +280,16 @@ function render(gl, args) {
   for (const [mesh, line, isRoute] of [[trail, path?.trail, false], [route, path?.route, true]]) {
     if (!line || line.length < 2) { mesh.visible = false; continue; }
     const pts = line.map(p => rel(p[0], p[1], Math.max(0, p[2] || 0)));
-    const along = [0], fade = [];
+    const along = [0], fade = [], wide = [];
     const dashM = 9 * mpp(ctr.lat, z);
     for (let i = 1; i < pts.length; i++) { const p = pts[i], q = pts[i - 1]; along.push(along[i - 1] + Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) / dashM); }
-    for (let i = 0; i < pts.length; i++) fade.push(isRoute ? 0.9 : 0.25 + 0.75 * (pts.length < 2 ? 1 : i / (pts.length - 1)));   // the trail fades out towards its start
-    setRibbon(mesh, pts, along, fade);
+    // the flown path is a streak (streak.js): fine and faint at its oldest point, full width and strength at the aircraft,
+    // by the share of its length behind each point; the route stays an even dashed line
+    const len = along[along.length - 1] || 1, full = isRoute ? 2 : 3;
+    for (let i = 0; i < pts.length; i++) { const f = along[i] / len; fade.push(isRoute ? 0.9 : opacityAt(f)); wide.push(isRoute ? 1 : widthAt(f, full) / full); }
+    setRibbon(mesh, pts, along, fade, wide);
     mesh.material.uniforms.res.value.set(w, h);
-    mesh.material.uniforms.width.value = isRoute ? 2 : 3;
+    mesh.material.uniforms.width.value = full;
     mesh.material.uniforms.color.value.set(path.color || '#5856d6');
   }
   if (!sel) { trail.visible = false; route.visible = false; }
