@@ -23,8 +23,13 @@ const PALETTE = {
   outline: {land: '#0a1016', water: '#03060a', park: '#0a1016', wood: '#0a1016', ice: '#0d151c', urban: '#0a1016', building: '#0a1016',
           road: '#0a1016', casing: '#0a1016', rail: '#0a1016', border: '#4c7a94', aero: '#0a1016',
           label: '#a9c0cd', labelSoft: '#6f8795', waterLabel: '#4d7189', halo: '#03060a'},
+  // the Backbone ground (owner's pick from the Backbone mock-up, 2026-12-08): a drawn dark globe, faint coasts and borders,
+  // no roads, a blue rim of atmosphere (paintSky). Dark in either system setting, like Outline.
+  backbone: {land: '#131820', water: '#0a0e15', park: '#131820', wood: '#131820', ice: '#171d26', urban: '#131820', building: '#131820',
+          road: '#131820', casing: '#131820', rail: '#131820', border: '#2b3646', aero: '#131820',
+          label: '#9aabc2', labelSoft: '#66778c', waterLabel: '#4f6a8a', halo: '#050608'},
 };
-// which of the palettes above the vector map uses: 'apple', 'eye' or 'outline' (set by setBase from the look)
+// which of the palettes above the vector map uses: 'apple', 'eye', 'outline' or 'backbone' (set by setGround from the look)
 let baseMode = 'apple';
 
 export function createMap(container, leftPadding) {
@@ -71,7 +76,7 @@ export function slot(map, name) {
 }
 
 export function paintBase(map, dark) {
-  const c = baseMode === 'outline' ? PALETTE.outline : baseMode === 'eye' ? PALETTE[dark ? 'eyeDark' : 'eyeLight'] : PALETTE[dark ? 'dark' : 'light'];
+  const c = baseMode === 'outline' || baseMode === 'backbone' ? PALETTE[baseMode] : baseMode === 'eye' ? PALETTE[dark ? 'eyeDark' : 'eyeLight'] : PALETTE[dark ? 'dark' : 'light'];
   const onPhoto = PALETTE.dark, photoOn = photoLayer || groundPhoto;   // over the satellite photo, place names use the dark-map colours so they stay readable
   const set = (id, prop, v) => { try { map.setPaintProperty(id, prop, v); } catch (e) { /* layer lacks that property */ } };
   for (const l of map.getStyle().layers) {
@@ -107,14 +112,14 @@ const PHOTO = [
   {tiles: GIBS + 'BlueMarble_NextGeneration/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpeg', maxzoom: 8, until: 8.5, attribution: 'Ground: NASA Blue Marble (cloud-free composite)'},
   {tiles: ESRI, maxzoom: 19, from: 8.5, attribution: 'Ground: Esri, Vantor, Earthstar Geographics'}];
 const GROUNDS = {
-  map: [], outline: [], photo: PHOTO, mono: PHOTO,
+  map: [], outline: [], backbone: [], photo: PHOTO, mono: PHOTO,
   lights: [{tiles: GIBS + 'VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png', maxzoom: 8, attribution: 'Ground: NASA Black Marble (2016 night composite)'}],
   relief: [{tiles: GIBS + 'ASTER_GDEM_Greyscale_Shaded_Relief/default/GoogleMapsCompatible_Level12/{z}/{y}/{x}.jpg', maxzoom: 12, attribution: 'Ground: NASA/METI ASTER GDEM shaded relief'}],
 };
 let groundNow = null;
 // look: {theme, ground}. Returns true when the place names need repainting (photo under them or not).
 export function setGround(map, g, theme, dark) {
-  baseMode = g === 'outline' ? 'outline' : theme !== 'apple' ? 'eye' : 'apple';
+  baseMode = g === 'outline' || g === 'backbone' ? g : theme !== 'apple' ? 'eye' : 'apple';
   const key = g + '|' + theme + '|' + (dark ? 1 : 0);
   if (key === groundNow) return;
   groundNow = key;
@@ -218,6 +223,14 @@ export function setGlobe(map, on) {
 
 // Colour of the space around the globe.
 export function paintSky(map, dark) {
+  if (baseMode === 'backbone') {   // near-black space and a blue rim along the true limb, brightest when zoomed out
+    try {
+      map.setSky({'sky-color': '#050608', 'horizon-color': '#3d8bff', 'fog-color': '#050608',
+        'sky-horizon-blend': 0.35, 'horizon-fog-blend': 0, 'fog-ground-blend': 1, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.6, 5, 0.5, 7, 0]});
+    } catch (e) { /* older engines */ }
+    map.getContainer().style.background = '#050608';
+    return;
+  }
   const eye = baseMode !== 'apple';
   // God's eye: the thin blue rim of atmosphere around the globe when zoomed out (MapLibre's own atmosphere), as in the mock-ups
   try {

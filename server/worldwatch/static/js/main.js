@@ -38,6 +38,7 @@ import * as markets from './markets.js';
 import {renderLegend} from './legend.js';
 import {attachImaged} from './imaged.js';
 import {attachModels} from './models3d.js';
+import {edge, edgeColour} from './edge.js';
 
 // Order = drawing order on the map, bottom first.
 const LAYERS = [photo, livephoto, sharp, night, aurora, gps, gpsLive, front, bases, nuclear, airspace, hijacks, cables, fires, ships, warships, cameras, sdr, sanctioned, people, leadersToday, civil, military, orbits, tankers, vip, doomsday, satellites, outages, launches, hazards, navwarn, quakes, unrestSingle, unrest, news, spikes, hotspots, rain, lightning];
@@ -116,8 +117,14 @@ window.wwMap = map;   // handy in the browser console
 window.wwWatchTiles?.(map);
 attachImaged(map);
 
-let on = Object.fromEntries(LAYERS.map(l => [l.id, !l.defaultOff]));
-try { Object.assign(on, JSON.parse(localStorage.getItem('ww-layers') || '{}')); } catch (e) { /* private window */ }
+// The app opens with a few layers (owner, 2026-12-08: "open it with minimal layers"); the rest are one click away.
+// Choices saved before this (version 1) are set back once, so the minimal start is seen; later choices are kept.
+const START = new Set(['hotspots', 'spikes', 'unrest', 'front', 'military', 'vip', 'warships', 'quakes', 'hazards']);
+let on = Object.fromEntries(LAYERS.map(l => [l.id, START.has(l.id)]));
+try {
+  if (localStorage.getItem('ww-layers-v') === '2') Object.assign(on, JSON.parse(localStorage.getItem('ww-layers') || '{}'));
+  else localStorage.setItem('ww-layers-v', '2');
+} catch (e) { /* private window */ }
 let ready = false, picked = null, status = null, lastAnswer = 0, got = new Set(LAYERS.filter(l => l.local).map(l => l.id));
 
 const LOW = ['ww-fires', 'ww-cables', 'ww-gps'];
@@ -253,6 +260,10 @@ map.on('load', () => {
     });
   });
   setInterval(() => { if (picked && byId[picked.layer].moving && !document.hidden) ring(); }, 200);
+  map.on('move', relight);
+  new ResizeObserver(relight).observe(el0());
+  addEventListener('resize', relight);
+  dark.addEventListener?.('change', relight);
   ready = true;
   dense.init({map, CHIPS, on, toggle: id => toggleLayer(id), ensureOn: id => toggleLayer(id, true), status: () => status, dark: () => dark.matches, shape: g => shape(g), repad});
   layout.init({map, CHIPS, byId, on, status: () => status, dark: () => dark.matches, repad, toggle: (id, want) => toggleLayer(id, want),
@@ -335,9 +346,20 @@ function ring() {
   const px = 360 / (512 * 2 ** map.getZoom());   // one screen pixel in degrees: a moving item's ring is re-sent only when it moved a pixel
   const key = at && r ? Math.round(at[0] / px) + ',' + Math.round(at[1] / px) + ',' + r : '';
   if (key !== ringKey) { ringKey = key; map.getSource('ww-pick')?.setData({type: 'FeatureCollection', features: key ? [{type: 'Feature', geometry: {type: 'Point', coordinates: at}, properties: {r}}] : []}); }   // asked every 200 ms for moving items: sent only when it moved
+  lit(at);
   return at;
 }
 let ringKey = null;
+// the card's lit edge, aimed at where the selected thing stands on screen (edge.js)
+function lit(at = picked && byId[picked.layer]?.locate(picked.id)) {
+  const l = picked && byId[picked.layer];
+  if (!l) { edge(null); return; }
+  let p = null;
+  if (at) { const q = map.project(at), b = map.getContainer().getBoundingClientRect(); if (q.x > -50 && q.y > -50 && q.x < b.width + 50 && q.y < b.height + 50) p = [b.left + q.x, b.top + q.y]; }
+  edge(el0(), p, edgeColour(l, dark.matches), dark.matches);
+}
+let litFrame = 0;
+const relight = () => { if (!litFrame) litFrame = requestAnimationFrame(() => { litFrame = 0; if (picked) lit(); }); };
 
 function pick(p, fly = false) {
   if (p && !byId[p.layer]) return;   // a link to a layer that is not loaded (e.g. the disaster imagery, switched off)
@@ -384,7 +406,7 @@ function renderDetail(force = false) {
     detailKey = ''; detailHtml = ''; return;
   }
   el.hidden = !picked;
-  if (!picked) { detailKey = ''; detailHtml = ''; return; }
+  if (!picked) { detailKey = ''; detailHtml = ''; edge(null); return; }
   const key = picked.layer + '|' + picked.id, same = key === detailKey;
   if (same && !force && byId[picked.layer].still) return;   // cards that play video or a stream: redrawing would restart it
   if (same && pressing) { detailWait = true; return; }     // never swap the page under a click; done when the button is let go
@@ -409,6 +431,7 @@ function renderDetail(force = false) {
     el.scrollTop = 0;
   }
   detailKey = key; detailHtml = full;
+  relight();
   fillRoute();
   byId[picked.layer].fill?.(picked.id);   // a layer can fetch more for its card after it is drawn
 }

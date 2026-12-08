@@ -2408,3 +2408,22 @@ moving streaks on the wires doesn't look good, just make the selected wire glow 
   start; map labels for VIP planes and carriers; card order (numbers first or picture first).
 - Lesson: he finds long test rounds slow. Test once, at the end, on what changed; extra runs only when the result would
   mislead without them, and say so in one line before starting.
+
+### 2026-12-08, his answers: production panels stay, lit card edge, Backbone ground, minimal start (built)
+
+His answers: keep production's panels, add the lit edge; Backbone's globe as one more ground, photo stays the default;
+open with minimal layers; VIP-plane and carrier labels on the map are fine as they are (not every plane); cards keep the
+picture first.
+- **Lit card edge** (`static/js/edge.js`, hooks in `main.js` `ring()` / `lit()`, CSS `.ww-edge` at the end of `app.css`):
+  the open card's edge glows in the selected thing's symbol colour (`edgeColour()`: the 147-symbol palette key per layer,
+  the layer colour in Apple Maps), strongest on the stretch facing where the thing stands on screen, faint behind; off
+  screen only the top edge, faintly. An overlay beside `#detail` (the card scrolls), recomputed on map moves (one per
+  frame), card resizes, the 200 ms ring for moving items; cached when nothing changed. Nothing animates.
+- **Backbone ground** (Settings > Ground > Backbone; `PALETTE.backbone` in `map.js`, `paintSky()`): land #131820, sea
+  #0a0e15, borders #2b3646, no roads, near-black space, MapLibre's atmosphere as a blue rim (#3d8bff). Dark in either
+  system setting, like Outline. In light mode the map symbols keep their light-mode palette on this dark ground (same as
+  Outline today); ask him if that matters.
+- **Minimal start** (`START` in `main.js`): hotspots, breaking, protests and clashes, front line, military aircraft, VIP
+  jets, warships (carriers), quakes, disasters. Choices saved before are set back once (`ww-layers-v` = 2); later choices
+  are kept.
+- Checked once at 1920x1080 dark (Backbone) and light (photo): no page errors.

@@ -7,11 +7,11 @@
 //            'apple'  Apple Maps (the original look)
 //   palette  'A' colour per domain, 'C' the same colours muted (God's eye icons; B was dropped by the owner)
 //   ground   'auto'   the theme's own: the map for Apple Maps, the graded photo for God's eye
-//            'map' | 'photo' | 'mono' | 'lights' | 'relief' | 'outline'   (see GROUNDS in map.js)
+//            'map' | 'photo' | 'mono' | 'lights' | 'relief' | 'outline' | 'backbone'   (see GROUNDS in map.js)
 //   motion   'off' | 'subtle' | 'full'   only panel text ever moves; map markers and their labels never do
 import {loadFonts} from './suite.js';
 const DEFAULTS = {theme: 'suite', palette: 'C', ground: 'auto', motion: 'subtle', sharp: 'balanced'};   // World Watch is the app's look; God's eye and Apple Maps stay choices in Settings
-const ALLOWED = {theme: ['suite', 'eye', 'apple'], palette: ['A', 'C'], ground: ['auto', 'map', 'photo', 'mono', 'lights', 'relief', 'outline'],
+const ALLOWED = {theme: ['suite', 'eye', 'apple'], palette: ['A', 'C'], ground: ['auto', 'map', 'photo', 'mono', 'lights', 'relief', 'outline', 'backbone'],
   motion: ['off', 'subtle', 'full'], sharp: ['full', 'balanced']};
 //   sharp    'full'      the map drawn at the screen's full pixel density (2x on Retina: four times the pixels)
 //            'balanced'  the map drawn at 1.5x at most (44 % fewer pixels on Retina; panels and text stay sharp)
@@ -66,6 +66,7 @@ const GROUND_TEXT = {
   lights: ['Night lights', 'NASA Black Marble city lights, a composite of 2016, not tonight'],
   relief: ['Relief', 'NASA/METI ASTER shaded relief, grey'],
   outline: ['Outline', 'Coasts and borders only, on dark'],
+  backbone: ['Backbone', 'A drawn dark globe with a blue rim, from the Backbone mock-up'],
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 function seg(key, opts) {

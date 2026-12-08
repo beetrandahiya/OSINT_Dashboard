@@ -902,3 +902,15 @@ body.suite #profile { z-index: 40; }   /* over the top bar, like the other sheet
 body.suite .cl-num { font-weight: 640; font-stretch: 112%; }
 body.suite .detail .cl-sub, body.suite .detail .cl-gap { font-size: 12px; }
 [data-theme="eye"] .cl-from, [data-theme="eye"] .cl-all, [data-theme="eye"] .cl-tag { border-radius: 999px; }
+
+/* The open card's lit edge (edge.js): an inset glow and a 1 px rim in the selected thing's symbol colour, strongest on the
+   stretch of edge facing it. Laid over the card (which scrolls), never catches the mouse. Static: nothing animates. */
+.ww-edge { position: absolute; z-index: 6; pointer-events: none; box-sizing: border-box;
+  -webkit-mask-image: conic-gradient(from 0deg at 50% 50%, var(--rim, #000 0deg 360deg));
+  mask-image: conic-gradient(from 0deg at 50% 50%, var(--rim, #000 0deg 360deg));
+  --glowA: .34; --glowB: .28; --rimA: .85; }
+.ww-edge[hidden] { display: none; }
+.ww-edge::before, .ww-edge::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ww-edge::before { box-shadow: inset 0 0 22px 2px rgba(var(--c), var(--glowA)), inset 0 0 7px 1px rgba(var(--c), var(--glowB)); }
+.ww-edge::after { border: 1px solid rgba(var(--h), var(--rimA)); }
+@media (prefers-color-scheme: dark) { .ww-edge { --glowA: .62; --glowB: .52; --rimA: .9; } }
