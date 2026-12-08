@@ -353,7 +353,7 @@ let ringKey = null;
 // the card's lit edge, aimed at where the selected thing stands on screen (edge.js)
 function lit(at = picked && byId[picked.layer]?.locate(picked.id)) {
   const l = picked && byId[picked.layer];
-  if (!l) { edge(null); return; }
+  if (!l || !dark.matches) { edge(null); return; }   // dark only: in light mode it looked wrong (owner, 2026-12-08)
   let p = null;
   if (at) { const q = map.project(at), b = map.getContainer().getBoundingClientRect(); if (q.x > -50 && q.y > -50 && q.x < b.width + 50 && q.y < b.height + 50) p = [b.left + q.x, b.top + q.y]; }
   edge(el0(), p, edgeColour(l, dark.matches), dark.matches);

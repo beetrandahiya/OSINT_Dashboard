@@ -24,10 +24,14 @@ const PALETTE = {
           road: '#0a1016', casing: '#0a1016', rail: '#0a1016', border: '#4c7a94', aero: '#0a1016',
           label: '#a9c0cd', labelSoft: '#6f8795', waterLabel: '#4d7189', halo: '#03060a'},
   // the Backbone ground (owner's pick from the Backbone mock-up, 2026-12-08): a drawn dark globe, faint coasts and borders,
-  // no roads, a blue rim of atmosphere (paintSky). Dark in either system setting, like Outline.
+  // no roads, a blue rim of atmosphere (paintSky). Follows the system light/dark (backboneLight below).
   backbone: {land: '#131820', water: '#0a0e15', park: '#131820', wood: '#131820', ice: '#171d26', urban: '#131820', building: '#131820',
           road: '#131820', casing: '#131820', rail: '#131820', border: '#2b3646', aero: '#131820',
           label: '#9aabc2', labelSoft: '#66778c', waterLabel: '#4f6a8a', halo: '#050608'},
+  // its light version (the mock-up's "Paper"): white land, pale blue-grey sea, darker blue rim
+  backboneLight: {land: '#fbfcfd', water: '#d8e0ea', park: '#fbfcfd', wood: '#fbfcfd', ice: '#ffffff', urban: '#fbfcfd', building: '#fbfcfd',
+          road: '#fbfcfd', casing: '#fbfcfd', rail: '#fbfcfd', border: '#c9ced6', aero: '#fbfcfd',
+          label: '#334155', labelSoft: '#64748b', waterLabel: '#5b7393', halo: '#fbfcfd'},
 };
 // which of the palettes above the vector map uses: 'apple', 'eye', 'outline' or 'backbone' (set by setGround from the look)
 let baseMode = 'apple';
@@ -76,7 +80,7 @@ export function slot(map, name) {
 }
 
 export function paintBase(map, dark) {
-  const c = baseMode === 'outline' || baseMode === 'backbone' ? PALETTE[baseMode] : baseMode === 'eye' ? PALETTE[dark ? 'eyeDark' : 'eyeLight'] : PALETTE[dark ? 'dark' : 'light'];
+  const c = baseMode === 'outline' ? PALETTE.outline : baseMode === 'backbone' ? PALETTE[dark ? 'backbone' : 'backboneLight'] : baseMode === 'eye' ? PALETTE[dark ? 'eyeDark' : 'eyeLight'] : PALETTE[dark ? 'dark' : 'light'];
   const onPhoto = PALETTE.dark, photoOn = photoLayer || groundPhoto;   // over the satellite photo, place names use the dark-map colours so they stay readable
   const set = (id, prop, v) => { try { map.setPaintProperty(id, prop, v); } catch (e) { /* layer lacks that property */ } };
   for (const l of map.getStyle().layers) {
@@ -224,11 +228,12 @@ export function setGlobe(map, on) {
 // Colour of the space around the globe.
 export function paintSky(map, dark) {
   if (baseMode === 'backbone') {   // near-black space and a blue rim along the true limb, brightest when zoomed out
+    const space = dark ? '#050608' : '#eef1f5';
     try {
-      map.setSky({'sky-color': '#050608', 'horizon-color': '#3d8bff', 'fog-color': '#050608',
-        'sky-horizon-blend': 0.35, 'horizon-fog-blend': 0, 'fog-ground-blend': 1, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 0.6, 5, 0.5, 7, 0]});
+      map.setSky({'sky-color': space, 'horizon-color': dark ? '#3d8bff' : '#2563eb', 'fog-color': space,
+        'sky-horizon-blend': 0.35, 'horizon-fog-blend': 0, 'fog-ground-blend': 1, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, dark ? 0.6 : 0.4, 5, dark ? 0.5 : 0.3, 7, 0]});
     } catch (e) { /* older engines */ }
-    map.getContainer().style.background = '#050608';
+    map.getContainer().style.background = space;
     return;
   }
   const eye = baseMode !== 'apple';

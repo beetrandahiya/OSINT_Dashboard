@@ -66,7 +66,7 @@ const GROUND_TEXT = {
   lights: ['Night lights', 'NASA Black Marble city lights, a composite of 2016, not tonight'],
   relief: ['Relief', 'NASA/METI ASTER shaded relief, grey'],
   outline: ['Outline', 'Coasts and borders only, on dark'],
-  backbone: ['Backbone', 'A drawn dark globe with a blue rim, from the Backbone mock-up'],
+  backbone: ['Backbone', 'A drawn globe with a blue rim, from the Backbone mock-up: dark at night, white land and pale sea by day'],
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 function seg(key, opts) {

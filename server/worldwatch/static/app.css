@@ -914,3 +914,8 @@ body.suite .detail .cl-sub, body.suite .detail .cl-gap { font-size: 12px; }
 .ww-edge::before { box-shadow: inset 0 0 22px 2px rgba(var(--c), var(--glowA)), inset 0 0 7px 1px rgba(var(--c), var(--glowB)); }
 .ww-edge::after { border: 1px solid rgba(var(--h), var(--rimA)); }
 @media (prefers-color-scheme: dark) { .ww-edge { --glowA: .62; --glowB: .52; --rimA: .9; } }
+/* the camera line over a light drawn ground (Backbone or Map by day): dark text, no shadow */
+@media (prefers-color-scheme: light) {
+  html:is([data-ground="backbone"], [data-ground="map"]) body.suite .seen { color: #52525b; text-shadow: none; }
+  html:is([data-ground="backbone"], [data-ground="map"]) body.suite .seen b { color: #18181b; }
+}

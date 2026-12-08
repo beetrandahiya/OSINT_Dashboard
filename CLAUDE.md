@@ -2427,3 +2427,8 @@ picture first.
   jets, warships (carriers), quakes, disasters. Choices saved before are set back once (`ww-layers-v` = 2); later choices
   are kept.
 - Checked once at 1920x1080 dark (Backbone) and light (photo): no page errors.
+- Same day, his notes: **lit edge looked wrong in light mode: now dark mode only** (`lit()` in main.js). Backbone got a
+  **light version** (`PALETTE.backboneLight`: land #fbfcfd, sea #d8e0ea, borders #c9ced6, space #eef1f5, rim #2563eb;
+  the mock-up's "Paper"); the ground now follows the system setting. Camera line readable on light drawn grounds.
+  He asked for a mock-up of the glow on **every** panel: shown as screenshots of the live page with overlays injected
+  (each panel lit from the map's middle in the colour of what leads it; Markets faint neutral). Not built; waiting.
