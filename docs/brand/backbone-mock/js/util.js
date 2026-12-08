@@ -11,7 +11,7 @@ export function hav(lo1, la1, lo2, la2) {
 // the one shared state
 export const S = {
   snap: null, t: 0, map: null, G: null,            // the capture, its time, the map, the glyph set
-  look: {scheme: 'dark', mat: 'solid', edge: 'state', wakes: 'all', motion: !REDUCE},
+  look: {scheme: 'dark', mat: 'solid', edge: 'icon', wakes: 'sel', motion: !REDUCE},
   layers: {}, sel: null, hover: null, items: new Map(),
 };
 // times, always relative to the moment of the capture (the page is a frozen copy)

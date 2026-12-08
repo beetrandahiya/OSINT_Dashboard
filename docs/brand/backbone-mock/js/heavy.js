@@ -9,7 +9,9 @@ import {rimStats} from './rim.js';
 export const SANDBOX = {
   // headless Chromium, software rendering, 1440x900, Europe at zoom 4.6, RCH198 selected (6 Dec 2026). Two runs:
   // pixel ratio 1 under heavy machine load, pixel ratio 2 under lighter load; software timings swing with load.
-  fxWakesAll: [29.3, 19.7], fxWakesSel: [8.0, 3.3], items: 1068, segs: 12366, rimMs: [0.39, 0.42], orbitMs: [0.8, 1.9], cableMs: [15.2, 1.8],
+  fxWakesAll: [29.3, 19.7], fxWakesSel: [8.0, 3.3], items: 1068, segs: 12366, rimMs: [0.39, 0.42], orbitMs: [0.8, 1.9],
+  // selected-cable glow (8 Dec): time to issue its strokes per redraw, worst of 8 views, pixel ratio 1 and 2
+  glowMs: [0.8, 0.3],
 };
 let open = false, timer = 0, renders = 0, lastR = 0, lastF = 0, lastRim = 0, lastRimMs = 0, lastFxMs = 0;
 function meters() {
@@ -71,7 +73,7 @@ export function openHeavy() {
     ['Path of the selected thing, thin to thick', 'One small canvas shape per piece, up to a few hundred pieces.', `inside the ${v(s.fxWakesSel, ' ms', 1)} for moving things (next row); not timed on its own`, 'Cheap. Built into the app (aircraft, ships, satellites, routes).', 'ok'],
     ['Wakes for everything that moves', 'One gradient ribbon per aircraft or ship on screen, the last 8 minutes.', `${v(s.fxWakesAll, ' ms', 1)} a frame for ${num(s.items)} things and ${num(s.segs)} wake points (${v(s.fxWakesSel, ' ms', 1)} with wakes for the selected only)`, 'Medium. Fine for the live areas and the military feed; keep it off for the 6,000 world aircraft (they are 20 minutes old anyway).', 'mid'],
     ['Blue rim on the globe', 'One cached image drawn per frame, remade only when the globe changes size.', 'one image draw a frame; not timed on its own', 'Cheap.', 'ok'],
-    ['Cable light', 'Drawn on a canvas only while a cable card is open; the map is not repainted for it.', `${v(s.cableMs, ' ms', 1)} a frame while the pulse runs (software drawing; a graphics card does this in a fraction)`, 'Cheap enough: it runs only while a cable card is open, then stops. Built into the app.', 'ok'],
+    ['Selected cable glow', 'Three soft strokes and the line, drawn with the rest only while a cable card is open; nothing moves, so nothing redraws on its own.', `${v(s.glowMs, ' ms', 1)} per redraw at most (the time to issue its strokes; the painting itself happens later, on the graphics side, and is not in this number)`, 'Cheap: one cable, redrawn only when the map moves. In the app it is two blurred map lines under the route (no canvas).', 'ok'],
     ['Satellite orbit for the selected one', '140 positions computed once per selection.', `${v(s.orbitMs)} once`, 'Cheap.', 'ok'],
   ];
   $('#heavyBody').innerHTML = `<div class="card-h"><h2>How heavy would this be?</h2><button class="x" data-act="closesheet" aria-label="Close">✕</button></div>
@@ -84,7 +86,7 @@ export function openHeavy() {
   <div class="tbl"><table><tr><th>Part</th><th>How it works</th><th>Cost measured here</th><th>Verdict for the app</th></tr>
   ${rows.map(([a, b, c, d, k]) => `<tr><td>${a}</td><td>${b}</td><td class="tn">${c}</td><td class="v-${k}">${d}</td></tr>`).join('')}</table></div>
   <h3>The work to bring it into the app</h3>
-  <p>Medium. The card anatomy and the panel colours exist already; the lit edge is one small module; the thin-to-thick path and the cable light are already being built into the app by two helpers. New: wakes for aircraft and ships (a canvas over the map, the way satellites are drawn now), the globe rim, and re-colouring every layer's card by state or by icon colour. Nothing here needs a new library or a key.</p>
+  <p>Medium. The card anatomy and the panel colours exist already; the lit edge is one small module; the thin-to-thick paths and the cable light-time are already in the app (the selected cable glows there now, the moving light is gone). New: wakes for aircraft and ships (a canvas over the map, the way satellites are drawn now), the globe rim, and re-colouring every layer's card by state or by icon colour. Nothing here needs a new library or a key.</p>
   <p style="color:var(--ink3)">Sandbox numbers: two runs in headless Chromium without a graphics card, 1440 x 900, Europe at zoom 4.6 with 1,068 moving things on screen; the first under heavy machine load at pixel ratio 1, the second at pixel ratio 2 with less load. Every part is slower there than on a Mac; the proportions are what to read.</p>`;
   $('#heavy').hidden = false;
   $('#hrun').onclick = measureAll;

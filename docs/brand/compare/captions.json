@@ -1,0 +1,132 @@
+{
+ "overview": {
+  "pc": "The NASA photo Earth with 17 layers on, the same 17 as the mock-up. Still busier: production's Aircraft layer also draws OpenSky's 6,033-aircraft world snapshot (the white cloud over Europe), labels VIP planes and carriers on the map, and letters satellites (<b>S?</b> = classified, tracked by amateurs) once fewer than 160 are in view. Its unrest list had moved on to GDELT's next file (Pearl Harbor 111 outlets) by the time of this shot.",
+  "bc": "The drawn dark globe with the blue rim, the same 17 layers, no labels except the selected thing's, satellites as dots coloured by orbit class. The capture leaves out OpenSky's world snapshot, so only live-area and military aircraft are drawn: part of the calm here is that."
+ },
+ "ac": {
+  "pc": "RCH244 (US Air Force C-17) picked, same 17 layers. The card leads with the aircraft's photo slot (masked here: it is a planespotters photographer's picture), then the route check; its numbers sit below the fold. Rain, GPS and nuclear sites are off here; on in production's own default (see the last tab).",
+  "bc": "The same aircraft at the capture. Card: state · kind on top, the military symbol in the title, three numbers (flight level, ground speed, track), one row of actions, then the photo slot and facts. The edge is lit from the aircraft in the military symbol's ice colour; only its own path is drawn, thin at the oldest point."
+ },
+ "unrest": {
+  "pc": "GDELT's most-reported group at the capture: Pearl Harbor, coded as a clash. It is coverage of the 85th anniversary of the 1941 attack, machine-coded as fighting; both looks show GDELT's coding as it is and say it is not verified. By this shot GDELT had added more files (30 outlets). Production leads with the outlet's picture and a satellite view (both masked as striped slots), then the coding.",
+  "bc": "The same group. Three numbers first (outlets, coded events, newest report), the actions, then the headlines themselves, so the anniversary is visible at once. The card edge is rose, the clash symbol's colour."
+ },
+ "cable": {
+  "pc": "2Africa picked: the light-time card (at least 133.1 ms one way, computed) and the route glowing softly in the accent colour, as built today. No moving light any more.",
+  "bc": "The same cable and number. The route glows in the cable symbol's colour; the card lists the landings by light-time with “times from here”, owners and suppliers below."
+ },
+ "asopens": {
+  "pc": "Production as the app opens it (switched to the globe): 32 of 40 layers on, including nuclear sites, sanctioned ships, tankers, GPS and rain. Shot about 30 s after the capture.",
+  "bc": "Backbone with its 17 layers. Compare with the first tab to see how much of the difference is the look and how much is the number of layers."
+ },
+ "crop_p": [
+  1462,
+  70,
+  1906,
+  650
+ ],
+ "crop_b": [
+  1550,
+  64,
+  1912,
+  650
+ ],
+ "close_p": "<p>Near-black zinc, rgb(12, 12, 14) at <b>86 %</b>, no blur: the photo shows faintly through, so the ground behind small text changes as the map moves. Neutral grey, 16 px corners, a 0.5 px light ring.</p>",
+ "close_b": "<p>Graphite, rgb(23, 24, 30) fading to rgb(20, 21, 26) at <b>97 %</b>: effectively solid, leaning slightly blue. 18 px corners, a dark 1 px ring and a soft shadow; the inner edge lit from the selected item in its symbol's colour.</p>",
+ "diff": [
+  [
+   "Ground",
+   "NASA Blue Marble photo to zoom 8.5, then Esri imagery; place names in white over it",
+   "A drawn globe: sea #0a0e15, land #131820 (Natural Earth 1:50m), faint borders and graticule, no picture tiles",
+   "Calmer, and every symbol stands out. The photo stays a choice under Grounds either way"
+  ],
+  [
+   "Globe edge",
+   "The photo ends at black space",
+   "A blue rim worked out from the true edge of the Earth, brighter at the top (the video's)",
+   "The one decorative element"
+  ],
+  [
+   "Panels",
+   "Near-black zinc at 86 %, map faintly through",
+   "Graphite at 97 %, effectively solid, slightly blue",
+   "Small text always on the same ground"
+  ],
+  [
+   "Card edge",
+   "0.5 px light ring",
+   "Inner glow lit from the selected item, in its symbol's colour (your pick: by icon)",
+   "The card visibly belongs to the thing on the map"
+  ],
+  [
+   "Card order",
+   "Picture first (outlet, aircraft, satellite view), then title and text; numbers lower",
+   "Eyebrow, title with symbol, one line, three numbers, one row of actions, picture, facts, source",
+   "Every kind reads the same way; the numbers are above the fold"
+  ],
+  [
+   "Map labels",
+   "Names of VIP planes, carriers, places and satellites' purpose letters",
+   "Only the selected thing's name, in a small pill",
+   "Most of the calm, besides the ground"
+  ],
+  [
+   "Symbols",
+   "The 147-symbol set, palette C",
+   "The same set, palette A",
+   "Same shapes; slightly different colours"
+  ],
+  [
+   "Paths",
+   "Selected aircraft, ship, orbit or tanker: thin at the oldest point, full width now (built 6 Dec)",
+   "The same rule, selected only (your pick), in the symbol's colour",
+   "Already in the app"
+  ],
+  [
+   "Cables",
+   "Grey, faults red; the selected one glows softly in the accent (built today)",
+   "Blue-grey hairlines, faults rose; the selected one glows in the cable symbol's colour",
+   "Same behaviour, other colours"
+  ],
+  [
+   "Satellites",
+   "Dots with purpose letters and an orbit-class key at the foot of the map",
+   "Dots coloured by orbit class, no letters; the orbit at true height when selected",
+   "Fewer marks around the edge of the Earth"
+  ],
+  [
+   "Type",
+   "Mona Sans headings, B612 text and numbers",
+   "The same",
+   "No change"
+  ],
+  [
+   "Layers on at start",
+   "32 of 40",
+   "17 (the 20 the mock-up carries, 3 off)",
+   "The other big part of the calm"
+  ]
+ ],
+ "cost": [
+  [
+   "Panels: the same",
+   "Neither look uses blur, the costly part in Safari. A solid panel is, if anything, slightly cheaper to put on screen than a see-through one."
+  ],
+  [
+   "Ground: lighter",
+   "Production's photo ground loaded 275 picture tiles (1.8 MB) for the four views in this test, and loads more on every move. Backbone's drawn globe is one 0.55 MB land file, loaded once."
+  ],
+  [
+   "New code: small",
+   "Measured in the sandbox (software drawing, so slower than your Mac): the rim and a lit edge about 0.4 ms each time they are worked out again, the selected cable's glow up to 0.8 ms per redraw. Wakes for everything, which you did not pick, would have cost 20 to 29 ms a frame."
+  ]
+ ],
+ "qs": [
+  "<b>Theme or replacement?</b> Build Backbone as a fourth look beside World Watch, God's eye and Apple Maps and make it the one the app opens with, or replace World Watch's look? I'd make it a look and the default: nothing is lost, and the switch in Settings already exists.",
+  "<b>Ground by default:</b> Backbone's drawn dark globe, or the NASA photo under Backbone's panels? Both stay under Grounds; this only decides what you see first.",
+  "<b>Layers at start:</b> production opens with 32 of 40 on. Should Backbone open with the 17 shown here and the rest one click away in All layers?",
+  "<b>Map labels:</b> Backbone names only the selected thing. Keep VIP-plane and carrier names on the map (production) or only in the card and the In-view list?",
+  "<b>Cards:</b> numbers first and the picture lower (Backbone), or the picture first (production)?"
+ ],
+ "foot": "How this was made: World Watch's own server in the cloud sandbox. Production in its default look (World Watch theme, photo ground), switched to the globe, 1920 × 1080, dark, headless Chromium with software graphics. Backbone: the mock-up with your picks, on a capture of the same server frozen at 04:15:41 UTC; production shots taken 04:16 to 04:19 (as it opens) and 04:20 to 04:23 (same 17 layers). Production draws moving aircraft 15 to 40 s behind their reports (playback); the mock-up draws them where the capture had them. Pictures from outlets, planespotters and NASA's satellite views inside production's cards are masked as striped slots of the same size (other people's pictures are not copied into this page). Not tested: Safari and a real graphics card."
+}

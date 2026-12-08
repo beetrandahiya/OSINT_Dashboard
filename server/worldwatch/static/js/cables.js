@@ -1,19 +1,18 @@
 // Undersea internet cables; the ones named in fault or repair news are drawn in red
 // (SubTel Forum's fault category and our news window, matched to TeleGeography's cable names; see cablefaults.py).
 // Routes from TeleGeography's Submarine Cable Map (CC BY-NC-SA: private, non-commercial use), drawn schematically.
-// An open cable card also shows the computed light-time along the route and a slowed light pulse on the map
-// (cablelight.js); the highlight layers and the pulse exist only while a card is open.
+// An open cable card also shows the computed light-time along the route (cablelight.js) and the cable glows softly on
+// the map; the highlight layers are shown only while a card is open. Nothing moves along it (owner, 2026-12-06).
 import {ago, esc} from './util.js';
 import {slot} from './map.js';
 import * as light from './cablelight.js';
-import {moving} from './prefs.js';
 
 let data = null, info = null, faults = {}, faultInfo = null, names = new Map(), theMap = null;
 let selId = null, net = null, isDark = false, mids = new Map();
 const EMPTY = {type: 'FeatureCollection', features: []};
 // the drawn pieces of one cable (TeleGeography lists some cables as several features)
 const linesOf = id => (data?.features || []).filter(f => f.properties.id === id).flatMap(f => f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [f.geometry.coordinates]);
-const hiLayers = ['ww-cable-hi-glow', 'ww-cable-hi', 'ww-cable-gap', 'ww-cable-land'];
+const hiLayers = ['ww-cable-hi-halo', 'ww-cable-hi-glow', 'ww-cable-hi', 'ww-cable-gap', 'ww-cable-land'];
 // the open cable's own source: its route, the bridged gaps and its landing points (empty and hidden when none is open)
 function highlight() {
   const m = theMap; if (!m?.getSource('ww-cable-light')) return;
@@ -23,22 +22,19 @@ function highlight() {
   for (const id of hiLayers) m.setLayoutProperty(id, 'visibility', selId ? 'visible' : 'none');
   colours();
 }
-// the light's colour: the theme's accent; red for a cable named in fault news. The highlighted route is dimmer while
-// the pulse runs over it (the lit part is drawn by the pulse) and full while still.
+// the glow's colour: the theme's accent; red for a cable named in fault news
 function colours() {
   const m = theMap; if (!m?.getLayer('ww-cable-hi')) return;
   const bad = faults[selId?.slice(6)]?.state === 'problem';
   const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || (isDark ? '#0a84ff' : '#007aff');
   const c = bad ? (isDark ? '#ff6b86' : '#d70015') : accent;
-  light.setColor(c, isDark);
-  m.setPaintProperty('ww-cable-hi', 'line-color', c);
-  m.setPaintProperty('ww-cable-hi-glow', 'line-color', c);
+  for (const id of ['ww-cable-hi', 'ww-cable-hi-glow', 'ww-cable-hi-halo']) m.setPaintProperty(id, 'line-color', c);
+  m.setPaintProperty('ww-cable-hi-glow', 'line-opacity', isDark ? 0.34 : 0.22);
+  m.setPaintProperty('ww-cable-hi-halo', 'line-opacity', isDark ? 0.12 : 0.08);
   m.setPaintProperty('ww-cable-gap', 'line-color', c);
   m.setPaintProperty('ww-cable-land', 'circle-color', c);
   m.setPaintProperty('ww-cable-land', 'circle-stroke-color', isDark ? '#000000' : '#ffffff');
-  m.setPaintProperty('ww-cable-hi', 'line-opacity', moving() ? (isDark ? 0.5 : 0.38) : 0.95);
 }
-document.addEventListener('ww-motion', () => { if (selId) colours(); });
 const day = t => new Date(t * 1000).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'});
 
 export default {
@@ -55,25 +51,28 @@ export default {
     // the open cable, over the others (not clickable: clicks reach ww-cables underneath); hidden while no card is open
     map.addSource('ww-cable-light', {type: 'geojson', data: EMPTY});
     const hidden = {visibility: 'none'}, route = ['==', ['get', 'kind'], 'route'];
-    map.addLayer({id: 'ww-cable-hi-glow', type: 'line', source: 'ww-cable-light', filter: route, layout: hidden,
-      paint: {'line-width': ['interpolate', ['linear'], ['zoom'], 1, 6, 6, 10], 'line-opacity': 0.16, 'line-blur': 2}}, first);
-    map.addLayer({id: 'ww-cable-hi', type: 'line', source: 'ww-cable-light', filter: route, layout: {...hidden, 'line-cap': 'round', 'line-join': 'round'},
-      paint: {'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.8, 6, 3.2]}}, first);
+    // a soft glow in two widths (a wide faint halo, a narrower brighter band) under the line itself; nothing animates
+    const glow = {...hidden, 'line-cap': 'round', 'line-join': 'round'};
+    map.addLayer({id: 'ww-cable-hi-halo', type: 'line', source: 'ww-cable-light', filter: route, layout: glow,
+      paint: {'line-width': ['interpolate', ['linear'], ['zoom'], 1, 12, 6, 20], 'line-blur': ['interpolate', ['linear'], ['zoom'], 1, 7, 6, 12]}}, first);
+    map.addLayer({id: 'ww-cable-hi-glow', type: 'line', source: 'ww-cable-light', filter: route, layout: glow,
+      paint: {'line-width': ['interpolate', ['linear'], ['zoom'], 1, 5, 6, 8], 'line-blur': ['interpolate', ['linear'], ['zoom'], 1, 2.5, 6, 4]}}, first);
+    map.addLayer({id: 'ww-cable-hi', type: 'line', source: 'ww-cable-light', filter: route, layout: glow,
+      paint: {'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.8, 6, 3.2], 'line-opacity': 0.95}}, first);
     map.addLayer({id: 'ww-cable-gap', type: 'line', source: 'ww-cable-light', filter: ['==', ['get', 'kind'], 'gap'], layout: hidden,
       paint: {'line-width': 1.2, 'line-opacity': 0.8, 'line-dasharray': [2, 2]}}, first);
     map.addLayer({id: 'ww-cable-land', type: 'circle', source: 'ww-cable-light', filter: ['==', ['get', 'kind'], 'land'], layout: hidden,
       paint: {'circle-radius': ['case', ['get', 'start'], 5, 3], 'circle-stroke-width': ['case', ['get', 'start'], 2, 1.2]}}, first);
-    light.attach(map);
   },
   paint(map, dark) {
     map.setPaintProperty('ww-cables', 'line-color', ['match', ['get', 'state'], 'problem', dark ? '#ff453a' : '#d70015', 'restored', dark ? '#30d158' : '#248a3d', dark ? '#7d8a99' : '#6b7a8c']);
     isDark = dark; colours();
   },
-  // a cable card opened or closed: the highlight now, the light once the card has the landing points (fill)
+  // a cable card opened or closed: the highlight now, the light-time once the card has the landing points (fill)
   select(id) {
     id = id && names.has(id) ? id : null;
     if (id === selId) return;
-    selId = id; net = null; light.stop(); light.resetCard();
+    selId = id; net = null; light.resetCard();
     highlight();
   },
   visible(v) { if (!v && selId) this.select(null); },
@@ -96,7 +95,7 @@ export default {
   rows: () => Object.entries(faults).map(([id, c]) => ({id: 'cable:' + id, time: c.items[0].time, badge: c.state === 'restored' ? '✓' : '⚡',
     title: `${c.name}: ${c.items[0].title}`, meta: `${c.state === 'restored' ? 'Restored' : 'Fault or repair'} · ${c.items[0].source}, ${day(c.items[0].time)}`})),
   // the middle of the whole cable (mean of its points on the sphere, so a trans-Pacific cable lands in the Pacific):
-  // a card opened from the list flies there and the light's run is in view
+  // a card opened from the list flies there and the whole route is in view
   locate(id) {
     if (mids.has(id)) return mids.get(id);
     const lines = linesOf(id); if (!lines.length) return null;
@@ -119,7 +118,7 @@ export default {
       net = light.buildNet(linesOf(id), lp);
       net.landError = c.positions_error || (lp.length ? '' : 'TeleGeography lists no landing points for it');
       section = light.cardHtml(net, {landError: net.landError});
-      highlight(); light.start(net);
+      highlight();
     }
     box.innerHTML = section + `<dl>
       ${c.owners ? `<dt>Owners</dt><dd>${esc(c.owners)}</dd>` : ''}
@@ -132,7 +131,7 @@ export default {
     <p class="source">Owners, length, landing points and their positions: TeleGeography's Submarine Cable Map (CC BY-NC-SA, private use), read ${c.read ? ago(c.read) : 'just now'}.
       Light-time is computed by us, not measured: the drawn route's length divided by ${light.KM_S.toLocaleString('en-GB')} km/s (light in single-mode glass fibre, c ÷ 1.4682),
       shortest way along the drawing; each landing point sits at the nearest point of the drawn route. Real links add equipment, routing and queueing delay, and the cable's real path differs
-      from TeleGeography's schematic drawing.${moving() ? ' The pulse on the map is the same light, slowed down so it can be seen.' : ''}</p>`;
+      from TeleGeography's schematic drawing.</p>`;
   },
   owns: id => String(id).startsWith('cable:'),
   detail(id) {

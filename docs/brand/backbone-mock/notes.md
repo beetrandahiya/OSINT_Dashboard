@@ -17,6 +17,11 @@ see-through), both card-edge colourings (by state, by the icon's colour), light-
   fault matches from World Watch's `cable_faults` feed.
 - `land.json`: Natural Earth 1:50m land (public domain). `glyphs.json`: the approved 147-symbol set and palettes.
 
+## Owner's picks (6 Dec 2026), now the defaults
+
+Dark theme, solid graphite panels, card edge by the icon's colour, wakes for the selected thing only, no moving light on
+cables (the selected cable glows softly). The other options stay in Options for comparison.
+
 ## The language, as applied
 
 - **Panels**: one anatomy everywhere (eyebrow with state dot · kind · source · age; title with the item's own symbol; one
@@ -27,14 +32,15 @@ see-through), both card-edge colourings (by state, by the icon's colour), light-
   state (live blue, danger rose, restored green, late/notice yellow, dead grey) or by the icon's own colour.
 - **Line grammar** (the key strip): thin-to-thick = where it has been (received positions, oldest thinnest); thin dashed =
   ahead, stated or computed (satellite's next half orbit, approximate rings); hairline = structure (cables, borders,
-  airspace outlines); moving light = computed (cable light-time pulse).
+  airspace outlines); soft glow = the selected cable. (A moving light along the cable was dropped on 6 Dec: the owner
+  found it did not look good; the selected cable glows a little instead, in the app too.)
 - **Globe**: dark sea, slightly lighter land, faint graticule, a blue rim drawn from the true limb (computed from the
   engine's camera matrix), brighter at the top as in the video. Paper: light globe, darker blue rim. Porcelain: the dark
   globe on a white page with the icon's soft shadow.
 - **Wakes**: every aircraft and ship draws its last 8 minutes thin to full width; the selected one draws its whole path
   with a glow. Satellites: half an orbit back (thin to thick) and half ahead (dashed), at their true height.
 - **Cable light-time**: drawn route length / (c / 1.4682); gaps in the drawing bridged straight and the time shown as
-  "at least"; landings listed by light-time; "send light from here" moves the start. Labelled computed, not measured.
+  "at least"; landings listed by light-time; "times from here" moves the start. Labelled computed, not measured.
 
 ## Honest limits
 

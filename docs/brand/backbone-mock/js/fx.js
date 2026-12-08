@@ -1,5 +1,5 @@
 // Everything that moves, drawn on one canvas over the map in the map's own frame: aircraft, ships and satellites with
-// their wakes, the selected item's streak, satellite orbits at their true height, the cable light pulse, the globe's
+// their wakes, the selected item's streak, satellite orbits at their true height, the selected cable's glow, the globe's
 // blue rim. The map hands us its camera matrix every frame through an invisible custom layer (as the app's space.js
 // does), so points at a height land exactly where the engine would put them, and the Earth hides what is behind it.
 import {S, D2R, R2D, REDUCE, hexRgb, pal, mapDark} from './util.js';

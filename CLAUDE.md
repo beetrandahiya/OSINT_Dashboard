@@ -2387,3 +2387,24 @@ clicked aircraft's path); "build a lot, go all out".
   every push, syntax-check every module** (`node --check` on a .mjs copy of each file in `static/js/`); the headless test
   of that round had run before the last edit.
 - TeleGeography's data licence is **CC BY-NC-SA 3.0**; the cable mock-up had said CC BY-SA 4.0 (corrected, republished).
+
+### 2026-12-08, his picks for Backbone, no moving light on cables, production vs Backbone compared
+
+His picks: **Dark, solid graphite panels, card edge by the icon's colour, wakes for the selected thing only**, and "the
+moving streaks on the wires doesn't look good, just make the selected wire glow a lil".
+- **App:** the moving cable pulse is gone. `cablelight.js` keeps only the computed light-time card (static strip, landings,
+  "Times from here"); `cables.js` draws the open cable with a soft two-band glow (`ww-cable-hi-halo`, `ww-cable-hi-glow`,
+  blurred lines under `ww-cable-hi`), nothing animates. Checked dark and light (2Africa ≥ 133.1 ms), no errors.
+- **Mock-up** (https://claude.ai/artifact/YPhHPv642AUymtvHevgpHj , v3; sources `docs/brand/backbone-mock/`): his picks are
+  the defaults, the cable glows (three soft strokes + line, up to 0.8 ms per redraw in the sandbox), no pulse.
+- **Comparison** (https://claude.ai/artifact/FpBbfrJQjeYtuSHjtpMYbo ; scripts in `docs/brand/compare/`): production (World
+  Watch theme, photo ground, globe) and Backbone on one capture frozen 8 Dec 04:15:41 UTC, same views and items (overview,
+  RCH244 C-17, Pearl Harbor group, 2Africa), 1920x1080, wipe slider; production shot twice: as it opens (32 of 40 layers) and
+  with the mock-up's 17 layers (`ww-layers` set before load), because much of Backbone's calm is fewer layers, OpenSky's
+  6,033 world aircraft (not in the capture) and no map labels. Third-party pictures in production cards (outlets,
+  planespotters, satellite views) masked as striped slots. Production's photo ground loaded 275 tiles (1.8 MB) over the four
+  views; Backbone's land file is 0.55 MB once. The top GDELT "clash" was Pearl Harbor anniversary coverage (machine coding).
+- Open questions put to him: fourth theme (and default) or replacement; drawn globe or photo as default ground; 17 layers at
+  start; map labels for VIP planes and carriers; card order (numbers first or picture first).
+- Lesson: he finds long test rounds slow. Test once, at the end, on what changed; extra runs only when the result would
+  mislead without them, and say so in one line before starting.

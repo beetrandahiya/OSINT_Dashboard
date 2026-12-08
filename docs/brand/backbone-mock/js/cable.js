@@ -1,4 +1,4 @@
-// Undersea cables: computed light-time along the drawn route, and the light pulse (ported from the cable mock-up).
+// Undersea cables: computed light-time along the drawn route, and the selected cable's soft glow.
 // Light-time = drawn route length / 204,190 km/s (c / 1.4682, single-mode fibre). Pieces the drawing leaves apart
 // are bridged straight and the time is then a lower bound ("at least").
 import {S, D2R, hav, REDUCE} from './util.js';
@@ -120,69 +120,26 @@ export function setOrigin(net, land, node) {
   net.t0 = performance.now() + 500;
 }
 export const msOf = km => km / KMMS;
-// how far the light has got, in km, at this moment of the (slowed) pulse
-export const PULSE = {dur: 6500, hold: 1900};
-export function reached(net, now) {
-  if (!net || !(net.total > 0)) return null;
-  if (REDUCE || !S.look.motion) return net.total;
-  let el = now - net.t0; if (el < 0) return 0;
-  if (el > PULSE.dur + PULSE.hold) { net.t0 = now; el = 0; }
-  return Math.min(1, el / PULSE.dur) * net.total;
-}
-// draw the selected cable: the route lit up to where the light has reached, with a comet head that is thin behind
-export function drawCable(ctx, net, D, rgbCol, dark) {
-  const tail = Math.max(120, net.total * 0.05);
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const pts = [];
+// draw the selected cable glowing softly: a wide faint halo, a narrower brighter band, the line itself. Nothing moves
+// along it (owner, 6 Dec 2026: "just make the selected wire glow a lil"). Gaps in the drawing are bridged dashed.
+export function drawCable(ctx, net, rgbCol, dark) {
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const runs = [];
   for (const p of net.parts) {
     const scr = []; for (let j = 0; j < p.dn.lon.length; j++) scr.push(place(p.dn.lon[j], p.dn.lat[j], 0));
-    pts.push(scr);
-    // the whole route, brighter than the other cables
-    ctx.strokeStyle = `rgba(${rgbCol},${dark ? 0.55 : 0.7})`; ctx.lineWidth = 1.2; ctx.beginPath();
-    let pen = false; for (const q of scr) { if (!q) { pen = false; continue; } if (pen) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); pen = true; } ctx.stroke();
-    // where the light has been
-    ctx.strokeStyle = dark ? 'rgba(200,225,255,.9)' : `rgba(${rgbCol},1)`; ctx.lineWidth = 1.6; ctx.beginPath(); pen = false;
-    for (let j = 0; j < scr.length; j++) { const q = scr[j]; if (!q || p.pd[j] > D) { pen = false; continue; } if (pen) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); pen = true; }
-    ctx.stroke();
+    runs.push(scr);
   }
-  // gaps in the drawing, bridged straight
-  ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = `rgba(${rgbCol},.7)`; ctx.lineWidth = 1;
+  const route = () => {
+    ctx.beginPath();
+    for (const scr of runs) { let pen = false; for (const q of scr) { if (!q) { pen = false; continue; } if (pen) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); pen = true; } }
+  };
+  if (dark) ctx.globalCompositeOperation = 'lighter';
+  for (const [w, a] of dark ? [[11, 0.06], [6, 0.11], [3, 0.2]] : [[11, 0.05], [6, 0.08], [3, 0.14]]) { route(); ctx.strokeStyle = `rgba(${rgbCol},${a})`; ctx.lineWidth = w; ctx.stroke(); }
+  ctx.globalCompositeOperation = 'source-over';
+  route(); ctx.strokeStyle = dark ? `rgba(${rgbCol},.95)` : `rgba(${rgbCol},1)`; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.setLineDash([3, 4]); ctx.strokeStyle = `rgba(${rgbCol},.7)`; ctx.lineWidth = 1;
   for (const b of net.bridges) { const a = place(...net.nodes[b.a], 0), c = place(...net.nodes[b.b], 0); if (a && c) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); } }
   ctx.restore();
-  if (D >= net.total && (REDUCE || !S.look.motion)) return;
-  // the comet: thin behind, full width at the head, wherever the light is (it splits at branches)
-  net.parts.forEach((p, k) => {
-    const scr = pts[k];
-    let run = [];
-    const flush = () => {
-      if (run.length > 1) {
-        if (run[0][3] > run[run.length - 1][3]) run.reverse();
-        const n = run.length, Lf = [], Rt = [];
-        for (let i = 0; i < n; i++) {
-          const a = run[Math.max(0, i - 1)], b = run[Math.min(n - 1, i + 1)];
-          let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-          const w = (0.4 + 3.6 * Math.pow(run[i][2], 1.8)) / 2;
-          Lf.push([run[i][0] + nx * w, run[i][1] + ny * w]); Rt.push([run[i][0] - nx * w, run[i][1] - ny * w]);
-        }
-        const h = run[n - 1], t = run[0], g = ctx.createLinearGradient(t[0], t[1], h[0], h[1]);
-        g.addColorStop(0, dark ? 'rgba(160,205,255,0)' : `rgba(${rgbCol},0)`); g.addColorStop(1, dark ? 'rgba(235,245,255,1)' : `rgba(${rgbCol},1)`);
-        ctx.beginPath(); ctx.moveTo(Lf[0][0], Lf[0][1]); for (const q of Lf) ctx.lineTo(q[0], q[1]); for (let i = Rt.length - 1; i >= 0; i--) ctx.lineTo(Rt[i][0], Rt[i][1]); ctx.closePath();
-        ctx.fillStyle = g; ctx.fill();
-        if (h[2] > 0.9) {
-          const r = 9, gg = ctx.createRadialGradient(h[0], h[1], 0, h[0], h[1], r);
-          gg.addColorStop(0, dark ? 'rgba(255,255,255,.95)' : `rgba(${rgbCol},.9)`); gg.addColorStop(1, `rgba(${rgbCol},0)`);
-          ctx.globalCompositeOperation = dark ? 'lighter' : 'source-over'; ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(h[0], h[1], r, 0, 6.2832); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
-        }
-      }
-      run = [];
-    };
-    for (let j = 0; j < scr.length; j++) {
-      const d = p.pd[j], q = scr[j];
-      if (!q || !(d <= D) || d < D - tail) { flush(); continue; }
-      run.push([q[0], q[1], (d - (D - tail)) / tail, d]);
-    }
-    flush();
-  });
 }
 // the cable's points for lighting its card (about 300 of them)
 export function cablePoints(ci) {

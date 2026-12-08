@@ -3,7 +3,7 @@ import {S, $, D2R, REDUCE, esc, ago, hhmm, dayStr, num, hav, STATE, STATE_WORD, 
 import {initGlyphs, aircraftGlyph, glyphCanvas, glyphSvg, glyphName, clearGlyphCache} from './glyph.js';
 import {rimOpen, rimUpdate, rimColour, rimStats} from './rim.js';
 import {stats, drawn, place, streak, ahead, onFrame, redraw, setMatrix, draw, rgb, size0, dbg} from './fx.js';
-import {initCables, C, L as LAND, buildNet, setOrigin, reached, drawCable, cableIndex} from './cable.js';
+import {initCables, C, L as LAND, buildNet, setOrigin, drawCable, cableIndex} from './cable.js';
 import {cardHtml, tipHtml, lightOf} from './cards.js';
 import {openHeavy, heavyTick} from './heavy.js';
 
@@ -251,7 +251,7 @@ function paintScheme() {
   clearGlyphCache(); addImages();
 }
 
-// ---------- drawing on the fx canvas: selection, streaks, cable light ----------
+// ---------- drawing on the fx canvas: selection, streaks, cable glow ----------
 const ORBIT = new Map();
 function orbitPath(it) {
   if (ORBIT.has(it.id)) return ORBIT.get(it.id);
@@ -271,7 +271,7 @@ onFrame({
   under(ctx, z, now) {
     if (S.layers.disasters.on) for (const it of S.items.values()) if (it.kind === 'disaster' && it.trail && it !== S.sel) streak(it.trail, rgb(pal('disaster')), {w0: 0.4, w1: 1.8, glow: false, a0: 0.05, a1: 0.55});
     const sel = S.sel;
-    if (sel?.kind === 'cable') { const net = buildNet(sel.ci); drawCable(ctx, net, reached(net, now), edgeRgb(sel).join(','), mapDark()); }
+    if (sel?.kind === 'cable') { const net = buildNet(sel.ci), t = performance.now(); drawCable(ctx, net, edgeRgb(sel).join(','), mapDark()); S.glowMs = performance.now() - t; }
   },
   mid(ctx, z) {
     const sel = S.sel; if (!sel) return;
@@ -321,13 +321,12 @@ function lightTip() {
   const q = place(S.hover.lon, S.hover.lat, S.hover.km || 0);
   rimUpdate($('#tipRim'), q ? [q] : [], q ? (q[0] | 0) + ',' + (q[1] | 0) : '', null);
 }
-// keep painting while something eases or the light runs
+// keep painting while something eases
 let anim = 0;
 function tick() {
   anim = 0;
-  const pulse = S.sel?.kind === 'cable' && S.look.motion && !REDUCE;
   redraw();
-  if (pulse || performance.now() < S.easeUntil) anim = requestAnimationFrame(tick);
+  if (performance.now() < S.easeUntil) anim = requestAnimationFrame(tick);
 }
 function kick(ms = 900) { S.easeUntil = Math.max(S.easeUntil || 0, performance.now() + ms); if (!anim) anim = requestAnimationFrame(tick); }
 
@@ -477,9 +476,9 @@ function renderKey() {
   const taper = `<svg width="34" height="10" viewBox="0 0 34 10"><defs><linearGradient id="kt"><stop offset="0" stop-color="rgb(${c})" stop-opacity=".15"/><stop offset="1" stop-color="rgb(${c})"/></linearGradient></defs><path d="M1 4.75Q17 4 33 3.2V6.8Q17 6 1 5.25Z" fill="url(#kt)"/></svg>`;
   const dash = `<svg width="30" height="10" viewBox="0 0 30 10"><path d="M1 5H29" stroke="rgb(${c})" stroke-width="1" stroke-dasharray="3 3"/></svg>`;
   const hair = `<svg width="30" height="10" viewBox="0 0 30 10"><path d="M1 5H29" stroke="${ink}" stroke-opacity=".45" stroke-width=".8"/></svg>`;
-  const light = `<svg width="30" height="10" viewBox="0 0 30 10"><defs><linearGradient id="kl"><stop offset="0" stop-color="rgb(${c})" stop-opacity="0"/><stop offset="1" stop-color="rgb(${c})"/></linearGradient></defs><path d="M1 5L27 4.2V5.8Z" fill="url(#kl)"/><circle cx="27" cy="5" r="2.4" fill="rgb(${c})"/></svg>`;
+  const glow = `<svg width="30" height="10" viewBox="0 0 30 10"><path d="M2 5H28" stroke="rgb(${c})" stroke-opacity=".12" stroke-width="8" stroke-linecap="round"/><path d="M2 5H28" stroke="rgb(${c})" stroke-opacity=".25" stroke-width="3.5" stroke-linecap="round"/><path d="M2 5H28" stroke="rgb(${c})" stroke-width="1.4" stroke-linecap="round"/></svg>`;
   const states = ['live', 'danger', 'ok', 'late', 'dead'].map(s => `<span class="k"><span class="dot" style="--c:var(--${STATE[s]})"></span>${STATE_WORD[s]}</span>`).join('');
-  $('#key').innerHTML = '<div class="hair"></div>' + sw(taper, 'where it has been') + sw(dash, 'ahead, stated or computed') + sw(hair, 'structure') + sw(light, 'light, computed') + states;
+  $('#key').innerHTML = '<div class="hair"></div>' + sw(taper, 'where it has been') + sw(dash, 'ahead, stated or computed') + sw(hair, 'structure') + sw(glow, 'selected') + states;
 }
 function renderLists() { renderSignals(); renderWatch(); inView(); }
 function renderAll() { renderLists(); renderMarkets(); renderTiles(); renderKey(); renderViews(); feedPill(); clock(); }
@@ -524,11 +523,11 @@ function feedsSheet() {
 
 // ---------- options ----------
 const OPTS = [
-  ['scheme', 'Theme', [['dark', 'Dark', 'Graphite panels, dark globe, blue rim (the video)'], ['paper', 'Paper', 'Light panels, light globe, blue rim drawn darker'], ['porcelain', 'Porcelain', 'Light panels, dark globe on a white page (the icon)']]],
-  ['mat', 'Panels', [['solid', 'Solid graphite', 'Opaque, as in the video; cheapest'], ['clear', 'See-through', 'About 76 % opaque, no blur; the map shows faintly, moving things stop at the panel edge'], ['blur', 'See-through with blur', 'Frosted; the costly one in Safari']]],
-  ['edge', 'Card edge colour', [['state', 'By state', 'Blue live, rose danger, green restored, yellow late or notice, grey dead'], ['icon', "By the icon's colour", 'Each kind its own colour: aircraft grey-white, military ice, ships aqua, clashes rose…']]],
-  ['wakes', 'Wakes', [['all', 'Everything that moves', 'Aircraft and ships draw the last 8 minutes, thin to full width'], ['sel', 'Selected only', 'Only the selected thing draws its path']]],
-  ['motion', 'Motion', [[true, 'On', 'Edges light up and settle; the cable light runs'], [false, 'Off', 'Everything still (also with Reduce Motion)']]],
+  ['scheme', 'Theme', [['dark', 'Dark', 'Graphite panels, dark globe, blue rim (the video; your pick)'], ['paper', 'Paper', 'Light panels, light globe, blue rim drawn darker'], ['porcelain', 'Porcelain', 'Light panels, dark globe on a white page (the icon)']]],
+  ['mat', 'Panels', [['solid', 'Solid graphite', 'Opaque, as in the video; cheapest (your pick)'], ['clear', 'See-through', 'About 76 % opaque, no blur; the map shows faintly, moving things stop at the panel edge'], ['blur', 'See-through with blur', 'Frosted; the costly one in Safari']]],
+  ['edge', 'Card edge colour', [['icon', "By the icon's colour", 'Each kind its own colour: aircraft grey-white, military ice, ships aqua, clashes rose… (your pick)'], ['state', 'By state', 'Blue live, rose danger, green restored, yellow late or notice, grey dead']]],
+  ['wakes', 'Wakes', [['sel', 'Selected only', 'Only the selected thing draws its path (your pick)'], ['all', 'Everything that moves', 'Aircraft and ships draw the last 8 minutes, thin to full width']]],
+  ['motion', 'Motion', [[true, 'On', 'Edges light up and settle; the camera flies'], [false, 'Off', 'Everything still (also with Reduce Motion)']]],
 ];
 function renderOptions() {
   $('#optBody').innerHTML = OPTS.map(([k, t, opts]) => `<h4>${t}</h4><div class="seg">${opts.map(([v, n, d]) => `<button data-opt="${k}" data-v="${v}" class="${String(S.look[k]) === String(v) ? 'on' : ''}"><b>${n}</b>${d}</button>`).join('')}</div>`).join('')

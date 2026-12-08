@@ -1,0 +1,158 @@
+<title>Production vs Backbone</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400..800&family=B612:wght@400;700&family=B612+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design review of one decision
+   IDEA a studio's A/B review board: the same screen, the same second, wiped between the two looks
+   PICTURE a 16:9 wipe of real screenshots, production left of the handle, Backbone right
+   COLOUR graphite ground (Backbone's own #16171c family), ink, Backbone blue 61,139,255 as the one accent; production marked zinc
+   TYPE Mona Sans for headings and numbers, B612 for text (both looks already use them)
+   LAYOUT laptop: title and verdict, view tabs, the wipe full width, then the difference table and panels up close side by side; phone: stacked */
+:root{--bg:#0d0e12;--pnl:#16171c;--pnl2:#1c1d24;--ink:#e8ecf3;--ink2:rgba(232,236,243,.68);--ink3:rgba(232,236,243,.46);--hair:rgba(255,255,255,.08);
+  --blue:61,139,255;--zinc:212,212,216;--head:"Mona Sans","Helvetica Neue",system-ui,sans-serif;--text:"B612",system-ui,sans-serif;--mono:"B612 Mono",ui-monospace,monospace;color-scheme:dark}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f5f7;--pnl:#ffffff;--pnl2:#f7f8fa;--ink:#0e131a;--ink2:rgba(14,19,26,.7);--ink3:rgba(14,19,26,.5);--hair:rgba(14,19,26,.1);--blue:29,78,216;--zinc:63,63,70;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f4f5f7;--pnl:#ffffff;--pnl2:#f7f8fa;--ink:#0e131a;--ink2:rgba(14,19,26,.7);--ink3:rgba(14,19,26,.5);--hair:rgba(14,19,26,.1);--blue:29,78,216;--zinc:63,63,70;color-scheme:light}
+html,body{background:var(--bg);color:var(--ink)}
+body{font:15px/1.5 var(--text);margin:0}
+.wrap{max-width:1400px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+h1{font:700 44px/1.05 var(--head);letter-spacing:-.02em;margin:0 0 10px}
+h2{font:650 24px/1.15 var(--head);letter-spacing:-.01em;margin:44px 0 12px}
+h3{font:650 16px/1.25 var(--head);margin:0 0 6px}
+p{margin:0 0 10px;max-width:70ch}
+.lede{font-size:17px;color:var(--ink2);max-width:80ch}
+.lede b{color:var(--ink)}
+.meta{font-size:12.5px;color:var(--ink3);margin-top:6px}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 12px/1 var(--head);padding:5px 9px;border-radius:999px;white-space:nowrap}
+.tag.p{background:rgba(var(--zinc),.14);color:var(--ink)}
+.tag.b{background:rgba(var(--blue),.18);color:var(--ink)}
+.tag i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.tag.p i{background:rgb(var(--zinc))}.tag.b i{background:rgb(var(--blue))}
+/* views */
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:22px 0 10px}
+.tabs,.seg{display:flex;gap:4px;padding:3px;border-radius:12px;background:var(--pnl);box-shadow:0 0 0 1px var(--hair);flex-wrap:wrap}
+.tabs button,.seg button{font:550 13px/1 var(--head);color:var(--ink2);background:none;border:0;border-radius:9px;padding:9px 12px;cursor:pointer}
+.tabs button[aria-selected=true],.seg button[aria-pressed=true]{background:var(--pnl2);color:var(--ink);box-shadow:0 0 0 1px var(--hair)}
+.tabs button:focus-visible,.seg button:focus-visible,.wipe:focus-visible{outline:2px solid rgb(var(--blue));outline-offset:2px}
+.wipe{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--hair),0 30px 70px -30px rgba(0,0,0,.7);touch-action:pan-y;cursor:ew-resize;user-select:none}
+.wipe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.wipe .bb{clip-path:inset(0 0 0 var(--x,50%))}
+.wipe .h{position:absolute;top:0;bottom:0;left:var(--x,50%);width:0;pointer-events:none}
+.wipe .h::before{content:"";position:absolute;top:0;bottom:0;left:-1px;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.wipe .h::after{content:"";position:absolute;top:50%;left:-17px;width:34px;height:34px;margin-top:-17px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4);
+  -webkit-mask:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M13 11l-6 6 6 6M21 11l6 6-6 6' fill='none' stroke='%23111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-size:34px}
+.wipe .lab{position:absolute;top:12px;font:650 12px/1 var(--head);padding:6px 9px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;pointer-events:none}
+.wipe .lab.l{left:12px}.wipe .lab.r{right:12px}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 24px;margin-top:12px}
+.cap > div{min-width:0}
+.cap p{font-size:13.5px;color:var(--ink2);margin:0}
+.cap h3{display:flex;gap:8px;align-items:center}
+/* table */
+.tbl{overflow-x:auto;border-radius:14px;box-shadow:0 0 0 1px var(--hair);background:var(--pnl)}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-top:1px solid var(--hair)}
+thead th{border-top:0;font:650 12.5px/1.2 var(--head);color:var(--ink3);background:var(--pnl2)}
+tbody th{font:650 13.5px/1.3 var(--head);width:15%;color:var(--ink)}
+td{color:var(--ink2);width:34%}
+td.v{width:17%;color:var(--ink)}
+td b{color:var(--ink);font-weight:700}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;box-shadow:0 0 0 1px var(--hair)}
+.mono{font-family:var(--mono);font-size:12.5px}
+/* close-ups */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.two > figure{margin:0;min-width:0;background:var(--pnl);border-radius:14px;box-shadow:0 0 0 1px var(--hair);padding:14px}
+.two figure img{display:block;width:auto;max-width:100%;height:auto;border-radius:8px}
+figcaption{font-size:13px;color:var(--ink2);margin-top:10px}
+figcaption h3{display:flex;align-items:center;gap:8px}
+.cost{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:6px}
+.cost > div{background:var(--pnl);border-radius:14px;box-shadow:0 0 0 1px var(--hair);padding:14px 16px;min-width:0}
+.cost b{display:block;font:700 22px/1.1 var(--head);margin-bottom:4px}
+.cost span{font-size:13px;color:var(--ink2)}
+.qs{counter-reset:q;list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.qs li{background:var(--pnl);border-radius:14px;box-shadow:0 0 0 1px var(--hair);padding:14px 16px 14px 50px;position:relative;max-width:none}
+.qs li::before{counter-increment:q;content:counter(q);position:absolute;left:16px;top:13px;width:24px;height:24px;border-radius:50%;background:rgba(var(--blue),.2);font:700 13px/24px var(--head);text-align:center}
+.qs li b{font-family:var(--head)}
+.note{font-size:12.5px;color:var(--ink3);margin-top:14px;max-width:none}
+@media (max-width:760px){h1{font-size:34px}.cap,.two,.cost{grid-template-columns:minmax(0,1fr)}.bar{flex-direction:column;align-items:flex-start}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Production vs Backbone</h1>
+    <p class="lede">The same second of World Watch's own data, the same views and the same selected things, in <span class="tag p"><i></i>production</span> (the World Watch look the app opens with) and in <span class="tag b"><i></i>Backbone as you picked it</span>: dark, solid graphite, card edge by the icon's colour, path only for the selected thing, the selected cable glowing.</p>
+    <p class="meta" id="when">Captured from the server in the cloud sandbox, 8 Dec 2026. Drag across a picture, or use the buttons; arrow keys move the line.</p>
+  </header>
+
+  <div class="bar">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="seg" id="seg"><button data-x="100" aria-pressed="false">Production</button><button data-x="50" aria-pressed="true">Split</button><button data-x="0" aria-pressed="false">Backbone</button></div>
+  </div>
+  <div class="wipe" id="wipe" tabindex="0" role="slider" aria-label="Wipe between production and Backbone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <img class="pr" id="imgP" alt="Production">
+    <img class="bb" id="imgB" alt="Backbone">
+    <span class="lab l">Production</span><span class="lab r">Backbone</span>
+    <div class="h"></div>
+  </div>
+  <div class="cap" id="cap"></div>
+
+  <h2>What changes, part by part</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Part</th><th>Production now</th><th>Backbone, as picked</th><th>What it means</th></tr></thead>
+    <tbody id="diff"></tbody>
+  </table></div>
+
+  <h2>Solid graphite next to what we have</h2>
+  <div class="two" id="close"></div>
+
+  <h2>What it costs</h2>
+  <div class="cost" id="cost"></div>
+
+  <h2>Questions for you</h2>
+  <ol class="qs" id="qs"></ol>
+  <p class="note" id="foot"></p>
+</div>
+
+<script>
+const VIEWS = __VIEWS__;
+const DIFF = __DIFF__;
+const CLOSE = __CLOSE__;
+const COST = __COST__;
+const QS = __QS__;
+const FOOT = __FOOT__;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const $ = s => document.querySelector(s);
+let cur = 0, x = 50;
+function setX(v) {
+  x = Math.max(0, Math.min(100, v));
+  $('#wipe').style.setProperty('--x', x + '%');
+  $('#wipe').setAttribute('aria-valuenow', Math.round(x));
+  document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.x === Math.round(x))));
+}
+function show(i) {
+  cur = i; const v = VIEWS[i];
+  $('#imgP').src = v.p; $('#imgB').src = v.b;
+  $('#imgP').alt = 'Production: ' + v.name; $('#imgB').alt = 'Backbone: ' + v.name;
+  document.querySelectorAll('#tabs button').forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
+  $('#cap').innerHTML = `<div><h3><span class="tag p"><i></i>Production</span></h3><p>${v.pc}</p></div><div><h3><span class="tag b"><i></i>Backbone</span></h3><p>${v.bc}</p></div>`;
+  try { localStorage.setItem('cmp-view', i); } catch (e) {}
+}
+$('#tabs').innerHTML = VIEWS.map((v, i) => `<button role="tab" data-i="${i}">${esc(v.name)}</button>`).join('');
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(+b.dataset.i); });
+$('#tabs').addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const n = (cur + (e.key === 'ArrowRight' ? 1 : VIEWS.length - 1)) % VIEWS.length; show(n); $('#tabs').children[n].focus(); } });
+$('#seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setX(+b.dataset.x); });
+const w = $('#wipe');
+const at = e => { const r = w.getBoundingClientRect(); setX((e.clientX - r.left) / r.width * 100); };
+let drag = false;
+w.addEventListener('pointerdown', e => { drag = true; w.setPointerCapture(e.pointerId); at(e); });
+w.addEventListener('pointermove', e => { if (drag) at(e); });
+w.addEventListener('pointerup', () => { drag = false; });
+w.addEventListener('pointercancel', () => { drag = false; });
+w.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { setX(x - 5); e.preventDefault(); } if (e.key === 'ArrowRight') { setX(x + 5); e.preventDefault(); } if (e.key === 'Home') setX(0); if (e.key === 'End') setX(100); });
+$('#diff').innerHTML = DIFF.map(r => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td><td class="v">${r[3]}</td></tr>`).join('');
+$('#close').innerHTML = CLOSE.map(c => `<figure><img src="${c.src}" alt="${esc(c.alt)}" loading="lazy"><figcaption><h3><span class="tag ${c.k}"><i></i>${esc(c.t)}</span></h3>${c.txt}</figcaption></figure>`).join('');
+$('#cost').innerHTML = COST.map(c => `<div><b>${c[0]}</b><span>${c[1]}</span></div>`).join('');
+$('#qs').innerHTML = QS.map(q => `<li>${q}</li>`).join('');
+$('#foot').innerHTML = FOOT;
+let start = 0; try { start = +localStorage.getItem('cmp-view') || 0; } catch (e) {}
+show(start < VIEWS.length ? start : 0); setX(50);
+</script>

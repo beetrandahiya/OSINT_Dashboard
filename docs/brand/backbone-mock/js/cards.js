@@ -197,12 +197,12 @@ function cable(it) {
   const ms = msOf(net.total);
   const lands = net.order.map(l => {
     const km = net.dist[l.node], t = isFinite(km) ? msOf(km) : null;
-    return `<li data-land="${l.li}"${net.origin === l ? ' class="on"' : ''}><span>${esc(l.name)}${l.iso ? ` <span class="flag">${esc(l.iso)}</span>` : ''}</span><b class="tn">${t == null ? '–' : num(t, 1) + ' ms'}</b><button data-act="origin:${l.li}">${net.origin === l ? 'light starts here' : 'send light from here'}</button></li>`;
+    return `<li data-land="${l.li}"${net.origin === l ? ' class="on"' : ''}><span>${esc(l.name)}${l.iso ? ` <span class="flag">${esc(l.iso)}</span>` : ''}</span><b class="tn">${t == null ? '–' : num(t, 1) + ' ms'}</b><button data-act="origin:${l.li}">${net.origin === l ? 'start' : 'times from here'}</button></li>`;
   }).join('');
   return head(it, `Undersea cable · TeleGeography · ${stateLine(it)}`, c.n, `${d.length || num(c.km) + ' km drawn'}${d.rfs ? ' · in service since ' + esc(d.rfs) : ''}`)
     + (f ? `<div class="note${f.state === 'problem' ? ' warn' : ''}">${f.state === 'problem' ? 'Reported problem' : 'Reported restored'}: ${f.items.slice(0, 2).map(x => `${link(x.u, x.t)} (${esc(x.s)}, ${dayStr(x.at)})`).join('; ')}. The report does not say where on the cable.</div>` : '')
     + `<div class="big tn" id="lt">${net.gapKm > 0 ? '≥ ' : ''}${num(ms, 1)}<small>ms one way, computed</small></div>`
-    + `<div class="lede" id="ltsub">Light in glass from ${esc(net.origin?.name || 'one end')} to ${esc(net.far?.name || 'the far end')}: ${num(net.total)} km of the drawn route at ${num(KMMS * 1000)} km/s (c / 1.4682). Computed, not measured${net.gapKm > 0 ? `; ${num(net.gapKm)} km of gaps in the drawing are bridged straight, so it is at least this` : ''}. Shown slowed ${num(6500 / Math.max(ms, 0.1))} times.</div>`
+    + `<div class="lede" id="ltsub">Light in glass from ${esc(net.origin?.name || 'one end')} to ${esc(net.far?.name || 'the far end')}: ${num(net.total)} km of the drawn route at ${num(KMMS * 1000)} km/s (c / 1.4682). Computed, not measured${net.gapKm > 0 ? `; ${num(net.gapKm)} km of gaps in the drawing are bridged straight, so it is at least this` : ''}.</div>`
     + acts(act('Who owns it', 'app', true), act('Landing points on the map', 'lands'))
     + `<div class="sec">Landings, in light-time from the start</div><ul class="lands">${lands}</ul>`
     + facts([['Owners', owners.length ? esc(owners.slice(0, 8).join(', ')) + (owners.length > 8 ? ` and ${owners.length - 8} more` : '') : (d.owners === undefined ? 'details load in the app' : 'not listed')],
