@@ -2432,3 +2432,19 @@ picture first.
   the mock-up's "Paper"); the ground now follows the system setting. Camera line readable on light drawn grounds.
   He asked for a mock-up of the glow on **every** panel: shown as screenshots of the live page with overlays injected
   (each panel lit from the map's middle in the colour of what leads it; Markets faint neutral). Not built; waiting.
+
+### 2026-12-16, SitDeck and Osiris looked at (comparison given, waiting for his pick)
+
+- **SitDeck** (sitdeck.com, Situation Deck LLC, Austin): read every public page (product, data, pricing, cinema, case
+  builder, nexus, recon, intelligence, global pulse, status, roadmap, free). The app (app.sitdeck.com) needs an account;
+  not signed up (would need an email). Widget dashboard, claims 319 providers / 95 layers; their status page showed 196
+  online, 10 failing, 103 "on-demand". Paid tiers sell AI chat, AI briefings, alerts, tracking, area reports. Their
+  "Global Pulse" is a weighted 0-100 instability score with risk bands: exactly the invented score our rules forbid.
+- **Osiris** (github simplifaisoul/osiris, MIT, Next.js + MapLibre, demo osirisai.live): ~17,000 public traffic cameras,
+  23 live TV news streams, Telegram public channels geoparsed, BTC/ETH wallet trace against OFAC, an LLM assistant with
+  the user's own key, an active port/vulnerability scanner (out of bounds for us). Hand-kept conflict zones; Forklog found
+  its cyber-attack map was filler (precompiled table, random names).
+- Proposed to him, in order: drawing and measuring with "what is inside this area"; watch areas with alerts (rule-based);
+  the 48 h history store with a time scrubber; a wall / cinema mode for the big screen; more public DOT cameras and live
+  TV news streams; search for anything by callsign, registration, hex, IMO, MMSI, NORAD id. Optional: prediction-market
+  odds labelled as bettors' prices, crypto wallets in Connections, Telegram channels labelled "place named in the post".
