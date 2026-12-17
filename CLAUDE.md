@@ -2482,3 +2482,15 @@ with a time scrubber and wall mode not now.
   Munich -> 29 news places, 63 bases, 19 nuclear sites, 9 aircraft, 19 receivers inside; line 518 km in two legs; a
   watched test circle raised "Attack: Saxony" within a minute and the bell showed 1. No page errors. Test shape and
   alerts deleted. **Not checked:** the globe, dark mode, God's eye and Apple themes, Safari, notifications.
+- **More cameras** (helper in a worktree, reviewed and merged): 47 official operator lists, 40,340 cameras (was 7,025 from 6).
+  US: WSDOT, Ohio, Michigan, TxDOT (25 districts), MN / CO / NY (HLS), NE, KS, IA, IN, OR, ND, SD, MT, SC, VA, MD, DE, MO, AL;
+  Canada: DriveBC, Calgary, Toronto, Ottawa; Europe: Spain DGT, Madrid, Autostrade (clips), Croatia, Lithuania, Estonia, Norway,
+  Iceland, Ireland TII, Geneva, Andorra, Luxembourg; Asia-Pacific: Taiwan THB, NZTA, Queensland, Japan MLIT (10 bureaus).
+  Each list is read on its own with one retry and keeps its last good copy. `camera_image()` follows redirects only while each
+  hop is on `cams.IMAGE_HOSTS`, refuses answers that are not pictures, and looks up TxDOT (picture inside JSON), Japan and
+  Estonia (names change every few minutes) by camera id from the operator's own list, never from an address the browser
+  sends. Feed run: 86 s, 17.7 MB downloaded, payload 8.8 MB (1.3 MB gzipped), 102 MB peak in the child process.
+  Dropped: NSW (pictures "unavailable"), Rijkswaterstaat (hotlink 401), ASFINAG / Budapest (login), Seoul (certificate),
+  DWD (9, no positions), Basque (UTM, not built), VicRoads (no endpoint). Need a free key, not built: Ontario 511, Alberta 511,
+  Sweden Trafikverket, the IBI 511 states (FL, GA, NC, PA, AZ, ID, NV, UT, WI, CT, LA), 511.org. **Untested:** Safari playback of
+  the new streams, 40,000 points on his GPU; HLS-only cameras (MD, DE, MO) do not play in Chrome (the card says so).
