@@ -78,7 +78,21 @@ SOURCES = {
     "nz": ("NZ Transport Agency Waka Kotahi", "https://www.journeys.nzta.govt.nz"),
     "qld": ("Queensland TMR (QLDTraffic)", "https://qldtraffic.qld.gov.au"),
     "jp": ("MLIT road cameras, Japan", "https://www.road-info-prvs.mlit.go.jp"),
+    "se": ("Trafikverket, Sweden", "https://www.trafikverket.se/trafikinformation/"),
 }
+
+# 511 sites built on one platform (IBI Group / Arcadis): each has the same documented developer API,
+# https://<host>/api/v2/get/cameras?key=..., and each gives its own free key (sign-up on the site, then "Developers").
+# Keys in data/511-keys.json, {"<host>": "<key>"}. Their websites' own list endpoint (/List/GetData/) is closed to
+# robots in their robots.txt, so it is not used.
+IBI = {"on": ("511on.ca", "Ontario 511", "Ontario"), "ab": ("511.alberta.ca", "511 Alberta", "Alberta"),
+       "fl": ("fl511.com", "FL511", "Florida"), "ga": ("511ga.org", "511 Georgia", "Georgia"),
+       "pa": ("www.511pa.com", "511PA", "Pennsylvania"), "az": ("az511.gov", "AZ511", "Arizona"),
+       "id": ("511.idaho.gov", "Idaho 511", "Idaho"), "nv": ("nvroads.com", "Nevada 511", "Nevada"),
+       "ut": ("udottraffic.utah.gov", "UDOT Traffic", "Utah"), "wi": ("511wi.gov", "511 Wisconsin", "Wisconsin"),
+       "ct": ("ctroads.org", "CTroads", "Connecticut"), "la": ("511la.org", "511 Louisiana", "Louisiana")}
+for _k, (_h, _n, _p) in IBI.items():
+    SOURCES[_k] = (_n, f"https://{_h}/cctv")
 # The image proxy fetches only from these places (host + path prefix); anything else is refused.
 _PATHS = [
     r"s3-eu-west-1\.amazonaws\.com/jamcams\.tfl\.gov\.uk/", r"webcams\.nyctmc\.org/api/cameras/", r"cwwp2\.dot\.ca\.gov/data/",
@@ -97,6 +111,7 @@ _PATHS = [
     r"cameras\.qldtraffic\.qld\.gov\.au/", r"www\.road-info-prvs\.mlit\.go\.jp/roadinfo/img/doro_gazo/pc/",
 ]
 # the operators whose picture address needs a query string: only the camera number (or Michigan's fixed one) may follow
+_PATHS += [re.escape(h) + r"/map/Cctv/" for h, _n, _p in IBI.values()] + [r"api\.trafikinfo\.trafikverket\.se/v1/Images/"]
 _QUERY = [r"micamerasimages\.net/image-\d{9}-\d{2}-\d{2}\.jpg\?bucket=ftp", r"traffic\.ottawa\.ca/map/camera\?id=\d{1,6}", r"eismoinfo\.lt/eismoinfo-backend/image-provider/camera/last\?id=\d{1,6}"]
 IMAGE_HOSTS = re.compile(r"^https://(?!.*\.\.)(?:(?:" + "|".join(_PATHS) + r")[\w./%+()-]+|" + "|".join(_QUERY) + r")$")
 
@@ -773,3 +788,48 @@ async def picture(c, kind: str, key: str):
     if not u:
         raise ValueError("no current picture")
     return u, None
+
+
+def ibi(d, src: str) -> list:
+    """One 511 site's developer answer (GET Cameras v2): Id, Location, Roadway, Latitude, Longitude, Views[{Url, Status,
+    Description}]. Views the site marks disabled are left out."""
+    host = IBI[src][0]
+    out = []
+    for x in d if isinstance(d, list) else []:
+        try:
+            lat, lon = float(x.get("Latitude")), float(x.get("Longitude"))
+        except (TypeError, ValueError):
+            continue
+        views = [v for v in x.get("Views") or [] if str(v.get("Status", "Enabled")).lower() != "disabled"]
+        img = [u if u.startswith("https://") else "https://" + host + u for u in (str(v.get("Url") or "").replace("http://", "https://") for v in views)]
+        img = [u for u in img if _ok(u)]
+        if not img or not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
+            continue
+        out.append(_cam(src, x.get("Id"), x.get("Location") or x.get("Name"), lat, lon, img=img[:4],
+                        view=(views[0].get("Description") or None) if views else None, area=x.get("Roadway")))
+    return out
+
+
+TRAFIKVERKET = "https://api.trafikinfo.trafikverket.se/v2/data.json"
+
+
+def trafikverket_query(key: str) -> str:
+    from xml.sax.saxutils import quoteattr
+    return (f'<REQUEST><LOGIN authenticationkey={quoteattr(key)}/><QUERY objecttype="Camera" schemaversion="1">'
+            '<FILTER><EQ name="Active" value="true"/></FILTER></QUERY></REQUEST>')
+
+
+def sweden(d) -> list:
+    """Trafikverket's open API (free key): Camera objects with Geometry.WGS84 'POINT (lon lat)' and PhotoUrl."""
+    res = ((d or {}).get("RESPONSE") or {}).get("RESULT") or [{}]
+    if res[0].get("ERROR"):
+        raise RuntimeError(res[0]["ERROR"].get("MESSAGE") or "Trafikverket refused the request")
+    out = []
+    for x in res[0].get("Camera") or []:
+        m = re.match(r"POINT \(([-\d.]+) ([-\d.]+)\)", str((x.get("Geometry") or {}).get("WGS84") or ""))
+        u = str(x.get("PhotoUrl") or "").replace("http://", "https://")
+        if not m or not _ok(u):
+            continue
+        out.append(_cam("se", x.get("Id"), x.get("Name"), float(m[2]), float(m[1]), img=[u],
+                        view=f"{x['Direction']}°" if x.get("Direction") not in (None, "") else None, area=x.get("Location")))
+    return out

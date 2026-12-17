@@ -118,7 +118,11 @@ def _slim_news(p):
     keep = ("outlet", "title", "lang", "image", "time", "translated")
     return {**p, "places": [{**c, "articles": [{k: a[k] for k in keep if k in a} for a in c["articles"][:1 if c["outlets"] >= 2 else 0]]}
                             for c in p.get("places", [])]}
-SLIM = {"news": _slim_news, "news_translated": _slim_news}
+def _slim_cams(p):
+    """The camera list stays on the server (40,000 cameras, 8.8 MB): the page gets the operators and the count, and asks
+    /api/cams/view for what is on screen."""
+    return {**{k: v for k, v in p.items() if k != "cameras"}, "count": len(p.get("cameras") or [])}
+SLIM = {"news": _slim_news, "news_translated": _slim_news, "cameras": _slim_cams}
 _slim_enc: dict[str, tuple] = {}
 
 
@@ -983,6 +987,61 @@ def _windy_cam(w: dict) -> dict:
             "page": (w.get("urls") or {}).get("detail"), "live": (w.get("player") or {}).get("live"), "day": (w.get("player") or {}).get("day")}
 
 
+_CAM_GRID: dict = {}
+
+
+def _cam_grid():
+    """The cameras by whole degree of longitude and latitude, rebuilt when a new list arrives."""
+    st = collector.states.get("cameras")
+    cams_ = (st.payload or {}).get("cameras") or [] if st else []
+    if _CAM_GRID.get("of") is not cams_:
+        grid, ids = {}, {}
+        for c in cams_:
+            grid.setdefault((math.floor(c["lon"]), math.floor(c["lat"])), []).append(c)
+            ids[c["id"]] = c
+        _CAM_GRID.update(of=cams_, grid=grid, ids=ids)
+    return _CAM_GRID
+
+
+async def cams_view(request):
+    """The public cameras in the box on screen. Many in view: counts per patch of about 56 screen pixels (a click zooms
+    in); few, or close in: the cameras themselves. Nothing is fetched from any camera here; a picture is asked only when
+    its card opens (/api/cam/image)."""
+    q = request.query_params
+    try:
+        n, e, s_, w, z = (float(q[k]) for k in ("n", "e", "s", "w", "z"))
+    except (KeyError, ValueError):
+        return JSONResponse({"error": "n, e, s, w and z are needed"}, status_code=400)
+    g = _cam_grid()
+    s_, n = max(-90.0, s_), min(90.0, n)
+    span = e - w
+    w = ((w + 180) % 360) - 180                     # the box's west edge in -180..180; the box may run past 180
+    def lon_in(x):
+        return span >= 360 or w <= x <= w + span or w <= x + 360 <= w + span
+    found = []
+    for (gx, gy), lst in g["grid"].items():
+        if gy + 1 < s_ or gy > n or not (span >= 360 or any(gx + k <= w + span and gx + 1 + k >= w for k in (0, 360))):
+            continue
+        found.extend(c for c in lst if s_ <= c["lat"] <= n and lon_in(c["lon"]))
+    if len(found) <= 2500 or z >= 9.5:
+        return JSONResponse({"mode": "cams", "total": len(found), "cams": found[:6000]}, headers={"Cache-Control": "no-store"})
+    cell = 56 * 360 / (512 * 2 ** max(0.0, z))
+    groups: dict = {}
+    for c in found:
+        k = (math.floor(c["lon"] / cell), math.floor(c["lat"] / cell))
+        a = groups.setdefault(k, [0, 0.0, 0.0])
+        a[0] += 1; a[1] += c["lon"]; a[2] += c["lat"]
+    return JSONResponse({"mode": "clusters", "total": len(found),
+                         "clusters": [[round(a[1] / a[0], 4), round(a[2] / a[0], 4), a[0]] for a in groups.values()]},
+                        headers={"Cache-Control": "no-store"})
+
+
+async def cams_one(request):
+    """One public camera by its id (search and links open a camera that is not on screen yet)."""
+    c = _cam_grid()["ids"].get(request.query_params.get("id", ""))
+    return JSONResponse(c or {"error": "no such camera in the current lists"}, status_code=200 if c else 404)
+
+
 async def windy_cams(request):
     """Public webcams worldwide from Windy (free key in data/windy-key.txt), for the box on screen: up to 50, the
     free tier's page size. Picture links expire after ~10 minutes, so the card asks again (windy_cam)."""
@@ -1335,6 +1394,8 @@ app = Starlette(lifespan=lifespan, middleware=[Middleware(GZipMiddleware, minimu
     Route("/api/sites/areas", military_areas),
     Route("/api/cable/{cid}", cable_about),
     Route("/api/cam/image", camera_image),
+    Route("/api/cams/view", cams_view),
+    Route("/api/cams/one", cams_one),
     Route("/api/ship/photos", ship_photos),
     Route("/api/imaged", imaged_search),
     Route("/api/aircraft/about/{hex}", aircraft_about),

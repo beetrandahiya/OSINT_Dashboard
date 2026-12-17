@@ -50,6 +50,23 @@ def cloudflare_token() -> str | None:
     return None
 
 
+def camera_keys() -> dict:
+    """Free keys for camera lists that need one: data/511-keys.json ({"<511 site host>": "<key>"}, see cams.IBI) and
+    data/trafikverket-key.txt (Sweden). Never in git."""
+    import json
+    keys = {}
+    f = DATA / "511-keys.json"
+    if f.exists():
+        try:
+            keys.update({str(k).strip().lower(): str(v).strip() for k, v in json.loads(f.read_text()).items() if str(v).strip()})
+        except ValueError:
+            keys["_error"] = "data/511-keys.json is not valid JSON"
+    t = DATA / "trafikverket-key.txt"
+    if t.exists() and t.read_text().strip():
+        keys["trafikverket"] = t.read_text().strip()
+    return keys
+
+
 def windy_key() -> str | None:
     """A free Windy Webcams API key (api.windy.com/keys), for public webcams worldwide. data/windy-key.txt or
     WW_WINDY_KEY. Never in git."""

@@ -36,6 +36,8 @@ the feed report shows the missing ones as "not set up".
 | `data/opensanctions-key.txt` (`WW_OPENSANCTIONS_KEY`) | opensanctions.org/api, free for non-commercial use | sanctions and politically-exposed-person lists in people dossiers |
 | `data/cloudflare-token.txt` (`WW_CLOUDFLARE_TOKEN`) | dash.cloudflare.com: My Profile > API Tokens > custom token with Account > Radar > Read, free | internet hijacks and route leaks, Cloudflare's outage notes, cable cuts |
 | `data/windy-key.txt` (`WW_WINDY_KEY`) | api.windy.com/keys (Webcams API, free tier) | public webcams worldwide in the Cameras layer |
+| `data/511-keys.json` | each site's own sign-up, then Developers: 511on.ca, 511.alberta.ca, fl511.com, 511ga.org, 511pa.com, az511.gov, 511.idaho.gov, nvroads.com, udottraffic.utah.gov, 511wi.gov, ctroads.org, 511la.org (all free) | their road cameras in the Cameras layer. One file for all: `{"511on.ca": "<key>", "fl511.com": "<key>"}`; sites without a key are skipped |
+| `data/trafikverket-key.txt` | data.trafikverket.se (free account, then create a key) | Sweden's road cameras in the Cameras layer |
 | `data/brave-key.txt` (`WW_BRAVE_KEY`) | api-dashboard.search.brave.com (free monthly credit, needs a payment card) | ship photos from VesselFinder when Wikimedia has none |
 | `data/github-token.txt` (`WW_GITHUB_TOKEN`) | github.com: Settings > Developer settings > Fine-grained tokens, **no permissions at all** (public data only), free | Investigate: GitHub account and commit-email leads at 5,000 requests an hour instead of 60 |
 | `data/contact.txt` (`WW_CONTACT`) | not a key: your email or web address | aircraft photos (planespotters.net asks every client for a contact) and polite requests to Wikimedia |
@@ -92,7 +94,7 @@ please don't shorten them.
 | Internet outages | IODA (Georgia Tech) | 5 min |
 | Internet hijacks, leaks, outage notes | Cloudflare Radar (key) | 15 min |
 | Ships, northern Baltic / worldwide | Digitraffic, Finland / aisstream.io (key) | 60 s / live stream |
-| Public cameras | Road and traffic operators' own open lists, no key: TfL, NYC DOT, Caltrans, WSDOT, Ohio, Michigan, TxDOT, Minnesota, Colorado, New York State, Nebraska, Kansas, Iowa, Indiana, Oregon, North and South Dakota, Montana, South Carolina, Virginia, Maryland, Delaware, Missouri, Alabama, DriveBC, Calgary, Toronto, Ottawa, DGT Spain, Madrid, Autostrade per l'Italia, Croatia, Lithuania, Estonia, Norway, Iceland, Ireland (TII), Geneva, Andorra, Luxembourg, Fintraffic, LTA Singapore, HK Transport Dept, Taiwan THB, NZTA, QLDTraffic, Japan MLIT; Windy (key) | daily list; Windy on request |
+| Public cameras | Road and traffic operators' own open lists, no key: TfL, NYC DOT, Caltrans, WSDOT, Ohio, Michigan, TxDOT, Minnesota, Colorado, New York State, Nebraska, Kansas, Iowa, Indiana, Oregon, North and South Dakota, Montana, South Carolina, Virginia, Maryland, Delaware, Missouri, Alabama, DriveBC, Calgary, Toronto, Ottawa, DGT Spain, Madrid, Autostrade per l'Italia, Croatia, Lithuania, Estonia, Norway, Iceland, Ireland (TII), Geneva, Andorra, Luxembourg, Fintraffic, LTA Singapore, HK Transport Dept, Taiwan THB, NZTA, QLDTraffic, Japan MLIT; with a free key: 12 sites on the 511 platform (Ontario, Alberta, FL, GA, PA, AZ, ID, NV, UT, WI, CT, LA), Trafikverket (Sweden), Windy | daily list; Windy on request |
 | Listening stations | KiwiSDR public list | hourly |
 | Country tables for flags | ICAO (via tar1090), ITU (via Wikidata), CelesTrak | weekly |
 | Munich weather and warnings | German Weather Service via Bright Sky | 10 min |

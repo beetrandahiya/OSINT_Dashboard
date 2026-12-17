@@ -5,7 +5,11 @@
 import {eyeImages, eyeSwap, addEye} from './eyeicons.js';
 import {ago, esc} from './util.js';
 
-let cams = [], byId = new Map(), info = null, timer = null, windy = [], windyNote = null;
+let shown = false, cams = [], extra = [], byId = new Map(), info = null, timer = null, windy = [], windyNote = null, total = 0, mapRef = null, asked = new Set();
+// The 40,000 cameras stay on the server: the page asks for the ones on screen (/api/cams/view), as counts per patch when
+// there are many (a click zooms in) and as cameras when there are few. A camera's picture is fetched only while its card is open.
+const camFeatures = () => [...cams, ...extra].map(c => ({type: 'Feature', geometry: {type: 'Point', coordinates: [c.lon, c.lat]}, properties: {id: c.id}}));
+const index = () => { byId = new Map([...cams, ...extra, ...windy].map(c => [c.id, c])); };
 const SRC = {tfl: ['London', 'Transport for London JamCams', 'Powered by TfL Open Data'],
   nyc: ['New York', 'NYC DOT traffic cameras', 'NYC DOT'],
   caltrans: ['California', 'Caltrans CCTV', 'Caltrans'],
@@ -17,7 +21,8 @@ const PLACE = {wsdot: 'Washington', oh: 'Ohio', mi: 'Michigan', tx: 'Texas', mn:
   ks: 'Kansas', ia: 'Iowa', in: 'Indiana', or: 'Oregon', nd: 'North Dakota', sd: 'South Dakota', mt: 'Montana', sc: 'South Carolina', va: 'Virginia',
   md: 'Maryland', de: 'Delaware', mo: 'Missouri', al: 'Alabama', bc: 'British Columbia', cgy: 'Calgary', tor: 'Toronto', ott: 'Ottawa', es: 'Spain',
   mad: 'Madrid', it: 'Italy', hr: 'Croatia', lt: 'Lithuania', ee: 'Estonia', no: 'Norway', is: 'Iceland', ie: 'Ireland', gva: 'Geneva', ad: 'Andorra',
-  lu: 'Luxembourg', tw: 'Taiwan', nz: 'New Zealand', qld: 'Queensland', jp: 'Japan'};
+  lu: 'Luxembourg', tw: 'Taiwan', nz: 'New Zealand', qld: 'Queensland', jp: 'Japan', se: 'Sweden',
+  on: 'Ontario', ab: 'Alberta', fl: 'Florida', ga: 'Georgia', pa: 'Pennsylvania', az: 'Arizona', id: 'Idaho', nv: 'Nevada', ut: 'Utah', wi: 'Wisconsin', ct: 'Connecticut', la: 'Louisiana'};
 // how often each operator publishes a new still (their pages / our measurement), so the card does not ask more often
 const EVERY = {nyc: 3, hk: 60, sg: 20, fi: 60, tfl: 60, caltrans: 30, tx: 60, jp: 120, ee: 60, qld: 60, is: 60, no: 60, lt: 60, ad: 60};
 const STILL = {nyc: 'NYC DOT cameras publish a new still picture every second or two; there is no video.', hk: 'The Transport Department publishes a new still every two minutes.',
@@ -30,10 +35,14 @@ const imgUrl = (c, u) => BY_ID.has(c.src) ? `/api/cam/image?${c.src}=` + encodeU
 
 export default {
   id: 'cameras', title: 'Cameras', color: ['#0071a4', '#64d2ff'], feeds: {cameras: 21600}, defaultOff: true,
-  layers: ['ww-cams', 'ww-cams-windy', 'ww-cams-eye', 'ww-cams-windy-eye'],
+  layers: ['ww-cams-cl', 'ww-cams-cl-n', 'ww-cams', 'ww-cams-windy', 'ww-cams-eye', 'ww-cams-windy-eye'],
   still: true,
   about: () => 'Public cameras: road and traffic cameras their operators publish openly, from road authorities in North America (22 US states, British Columbia, Calgary, Toronto, Ottawa), Europe (London, Spain, Madrid, Italy, Croatia, the Baltics, the Nordics, Ireland, Geneva, Andorra, Luxembourg), Asia (Singapore, Hong Kong, Taiwan, Japan) and Oceania (New Zealand, Queensland), and, with a free key, Windy\'s public webcams worldwide (from zoom 3).',
   addTo(map) {
+    mapRef = map;
+    map.addSource('ww-cams-cl', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addLayer({id: 'ww-cams-cl', type: 'circle', source: 'ww-cams-cl', paint: {'circle-radius': ['interpolate', ['linear'], ['get', 'n'], 1, 7, 50, 11, 500, 16, 3000, 22], 'circle-opacity': 0.85, 'circle-stroke-width': 1.5}});
+    map.addLayer({id: 'ww-cams-cl-n', type: 'symbol', source: 'ww-cams-cl', layout: {'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-allow-overlap': true}});
     map.addSource('ww-cams', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addLayer({id: 'ww-cams', type: 'circle', source: 'ww-cams',
       paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 2, 10, 5.5, 14, 8], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 0, 9, 1.2]}});
@@ -42,9 +51,24 @@ export default {
     map.addLayer({id: 'ww-cams-windy', type: 'circle', source: 'ww-cams-windy', minzoom: 3,
       layout: {'circle-sort-key': ['case', ['==', ['get', 'live'], true], 1, 0]},
       paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, ['case', ['==', ['get', 'live'], true], 5, 3.5], 10, ['case', ['==', ['get', 'live'], true], 8, 6], 14, 9], 'circle-stroke-width': ['case', ['==', ['get', 'live'], true], 2, 1.2]}});
+    let viewSeq = 0;
+    const ours = async () => {
+      if (!shown) return;
+      const b = map.getBounds(), seq = ++viewSeq;
+      try {
+        const r = await fetch(`/api/cams/view?n=${b.getNorth()}&e=${b.getEast()}&s=${b.getSouth()}&w=${b.getWest()}&z=${map.getZoom().toFixed(2)}`).then(x => x.json());
+        if (seq !== viewSeq || r.error) return;
+        cams = r.mode === 'cams' ? r.cams : [];
+        index();
+        map.getSource('ww-cams').setData({type: 'FeatureCollection', features: camFeatures()});
+        map.getSource('ww-cams-cl').setData({type: 'FeatureCollection', features: r.mode === 'clusters' ? r.clusters.map(([lon, lat, n], i) =>
+          ({type: 'Feature', geometry: {type: 'Point', coordinates: [lon, lat]}, properties: {id: `camcl:${i}`, cluster: true, n, label: n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(n)}})) : []});
+      } catch (e) { /* the next move asks again */ }
+    };
     let busy = false, again = false;
     const pull = async () => {
-      if (map.getZoom() < 3 || map.getLayoutProperty('ww-cams', 'visibility') === 'none') return;
+      ours();
+      if (map.getZoom() < 3 || !shown) return;
       if (busy) { again = true; return; }
       busy = true;
       const b = map.getBounds();
@@ -53,7 +77,7 @@ export default {
         windyNote = r.error || (r.total > (r.cams || []).length ? `${r.total} Windy cameras in this area; the ${(r.cams || []).length} most popular are shown (the free key gives 50 at a time). Zoom in for others.` : null);
         if (r.cams?.length || !r.error) {
           windy = r.cams || [];
-          for (const c of windy) byId.set(c.id, c);
+          index();
           map.getSource('ww-cams-windy').setData({type: 'FeatureCollection', features: windy.map(c => ({type: 'Feature', geometry: {type: 'Point', coordinates: [c.lon, c.lat]}, properties: {id: c.id, live: !!c.live}}))});
         }
       } catch (e) { /* next move asks again */ }
@@ -63,24 +87,42 @@ export default {
     let wait = null; map.on('moveend', () => { clearTimeout(wait); wait = setTimeout(pull, 400); });   // the chase camera moves the map every frame
     this.pull = pull;
   },
-  visible(on) { if (on) setTimeout(() => this.pull?.(), 0); },   // after main.js has made the layer visible
+  visible(on) { shown = on; if (on) setTimeout(() => this.pull?.(), 0); },   // the layer's switch (the circle layer itself is hidden in the symbol themes)   // after main.js has made the layer visible
   paint(map, dark) {
     if (!map.getLayer('ww-cams-eye')) { addEye(map, 'ww-cams-eye', 'ww-cams', 'eye-camera', ['interpolate', ['linear'], ['zoom'], 2, 0.22, 8, 0.42, 12, 0.55]);
       addEye(map, 'ww-cams-windy-eye', 'ww-cams-windy', ['case', ['==', ['get', 'live'], true], 'eye-camlive', 'eye-camera'], ['interpolate', ['linear'], ['zoom'], 3, 0.26, 8, 0.45, 12, 0.55], {minzoom: 3}); }
     eyeImages(map, dark); eyeSwap(map, ['ww-cams-eye', 'ww-cams-windy-eye'], ['ww-cams', 'ww-cams-windy']);
     map.setPaintProperty('ww-cams', 'circle-color', this.color[+dark]);
+    map.setPaintProperty('ww-cams-cl', 'circle-color', this.color[+dark]);
+    map.setPaintProperty('ww-cams-cl', 'circle-stroke-color', dark ? '#1c1c1e' : '#ffffff');
+    map.setPaintProperty('ww-cams-cl-n', 'text-color', dark ? '#0b1a22' : '#ffffff');
     map.setPaintProperty('ww-cams', 'circle-stroke-color', dark ? '#1c1c1e' : '#ffffff');
     map.setPaintProperty('ww-cams-windy', 'circle-color', ['case', ['==', ['get', 'live'], true], dark ? '#30d158' : '#248a3d', dark ? '#5ac8fa' : '#0a84ff']);
     map.setPaintProperty('ww-cams-windy', 'circle-stroke-color', dark ? '#1c1c1e' : '#ffffff');
   },
-  onData(feed, d) { info = d; cams = d.payload.cameras || []; byId = new Map([...cams, ...windy].map(c => [c.id, c])); },
-  render(map) {
-    map.getSource('ww-cams').setData({type: 'FeatureCollection', features: cams.map(c => ({type: 'Feature', geometry: {type: 'Point', coordinates: [c.lon, c.lat]}, properties: {id: c.id}}))});
-  },
-  count: () => cams.length,
+  onData(feed, d) { info = d; total = d.payload.count ?? (d.payload.cameras || []).length; },
+  render() { this.pull?.(); },   // a new list on the server: ask for the view again
+  // a click on a patch of cameras zooms in on it; a camera opens its card
+  pick(p) { if (!p.cluster) return; const f = mapRef.queryRenderedFeatures({layers: ['ww-cams-cl']}).find(x => x.properties.id === p.id);
+    if (f) mapRef.easeTo({center: f.geometry.coordinates, zoom: Math.min(mapRef.getZoom() + 2.5, 12)}); return false; },
+  count: () => total,
   rows: () => [],
-  owns: id => byId.has(id),
+  owns(id) {
+    if (byId.has(id)) return true;
+    // search, alerts and links name cameras that are not on screen yet: ask the server for that one camera
+    if (/^[a-z]+:/.test(id) && !id.startsWith('windy:') && !id.startsWith('camcl:') && !asked.has(id)) {
+      asked.add(id);
+      fetch('/api/cams/one?id=' + encodeURIComponent(id)).then(r => r.ok ? r.json() : null).then(c => {
+        if (!c || byId.has(c.id)) return;
+        extra = [...extra.slice(-20), c]; index();
+        mapRef?.getSource('ww-cams')?.setData({type: 'FeatureCollection', features: camFeatures()});
+      }).catch(() => asked.delete(id));
+    }
+    return false;
+  },
   locate(id) { const c = byId.get(id); return c && [c.lon, c.lat]; },
+  // the open camera stays known when the map moves away from it (the view list only holds what is on screen)
+  select(id) { const c = id && byId.get(id); if (c && c.src !== 'windy' && !extra.includes(c)) { extra = [...extra.slice(-20), c]; index(); } },
   ring: () => 10,
   detail(id) {
     const c = byId.get(id); if (!c) return null;

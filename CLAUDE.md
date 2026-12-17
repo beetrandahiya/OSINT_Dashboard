@@ -2494,3 +2494,20 @@ with a time scrubber and wall mode not now.
   DWD (9, no positions), Basque (UTM, not built), VicRoads (no endpoint). Need a free key, not built: Ontario 511, Alberta 511,
   Sweden Trafikverket, the IBI 511 states (FL, GA, NC, PA, AZ, ID, NV, UT, WI, CT, LA), 511.org. **Untested:** Safari playback of
   the new streams, 40,000 points on his GPU; HLS-only cameras (MD, DE, MO) do not play in Chrome (the card says so).
+
+### 2026-12-17, cameras load by view; keyed camera lists ready (built, waiting for his keys)
+
+- He asked whether all 40,000 cameras "run at the same time". They never did (a picture or stream is fetched only while its
+  card is open), but the page downloaded all 40,000 positions (8.8 MB) and drew them. Now the list stays on the server:
+  the `cameras` feed reaches the page slimmed (operators and count, `_slim_cams` in web.py), and `/api/cams/view?n&e&s&w&z`
+  answers for the box on screen: counts per ~56 px patch when more than 2,500 are in view (click = zoom in), the cameras
+  themselves when fewer or from zoom 9.5. `/api/cams/one?id=` lets search, alerts and links open a camera not on screen.
+  The open camera stays known when the map moves away (`select` keeps it). Fixed on the way: the camera layer checked the
+  circle layer's visibility, which the symbol themes hide, so Windy webcams were never asked in World Watch / God's eye.
+- **Keys: I cannot register them.** Each sign-up confirms an email address; I have no inbox and must not sign up in his name.
+  The keyless route the 511 websites use themselves (`/List/GetData/`) is disallowed for robots in their robots.txt, so it is
+  not used. Code is ready for the official developer APIs: `data/511-keys.json` (`{"<host>": "<key>"}`, hosts in `cams.IBI`:
+  Ontario, Alberta, FL, GA, PA, AZ, ID, NV, UT, WI, CT, LA; GET Cameras v2, parser checked against the documented sample)
+  and `data/trafikverket-key.txt` (Sweden, Trafikverket open API, Camera objects; the endpoint answered "Invalid
+  authentication" without a key, the parser is from the documented field names). Pictures from the 511 sites load without a
+  key (checked: Ontario, Florida, Georgia). The feed note lists the lists still waiting for a key. **Untested with real keys.**

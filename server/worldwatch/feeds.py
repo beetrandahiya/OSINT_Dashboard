@@ -930,6 +930,25 @@ async def cameras(feed: Feed, f: Fetcher) -> Result:
         ("qld", "Queensland", qld),
         ("jp", "Japan", lambda: parts("jp", list(cams.JP_BUREAUS), jp_one), False),
     ]
+    # lists that need a free key (cams.IBI, Sweden): read only when the key is there; the note names what is not set up
+    keys, waiting = config.camera_keys(), []
+    if keys.get("_error"):
+        problems.append(keys["_error"])
+    for src, (host, name, place) in cams.IBI.items():
+        k = keys.get(host) or keys.get(host.removeprefix("www.")) or keys.get(src)
+        if k:
+            jobs.append((src, place, get(f"https://{host}/api/v2/get/cameras?key={k}&format=json", lambda d, src=src: cams.ibi(d, src))))
+        else:
+            waiting.append(place)
+    if keys.get("trafikverket"):
+        async def se():
+            r = await f.client.post(cams.TRAFIKVERKET, content=cams.trafikverket_query(keys["trafikverket"]),
+                                    headers={**ua, "Content-Type": "text/xml"}, timeout=60)
+            r.raise_for_status() if r.status_code != 401 else None
+            return cams.sweden(r.json())
+        jobs.append(("se", "Sweden", se))
+    else:
+        waiting.append("Sweden")
     for key, label, make, *opt in jobs:
         await take(key, label, make, *opt)
     allc = [c for v in have.values() for c in v]
@@ -937,7 +956,8 @@ async def cameras(feed: Feed, f: Fetcher) -> Result:
         raise RuntimeError("; ".join(problems) or "no camera list answered")
     counts = {k: len(v) for k, v in have.items()}
     return Result(len(allc), {"cameras": allc, "counts": counts, "sources": cams.SOURCES}, data_time=time.time(), data_label="lists read",
-                  note=f"{len(allc):,} cameras from {len(counts)} operators" + ("; failed: " + ", ".join(problems) if problems else ""))
+                  note=f"{len(allc):,} cameras from {len(counts)} operators" + ("; failed: " + ", ".join(problems) if problems else "")
+                  + (f"; no key yet for {len(waiting)} lists ({', '.join(waiting)})" if waiting else ""))
 
 
 async def _with(f, url, headers, parse, text=False):
