@@ -109,10 +109,24 @@ class Collector:
     async def _run(self, st: FeedState, first_delay: float):
         st.next_at = time.time() + first_delay
         await asyncio.sleep(first_delay)
+        st.wake = asyncio.Event()
         while True:
+            st.wake.clear()                   # a soon() during the run below runs the feed again right after it
             wait = await self._once(st)
             st.next_at = time.time() + wait
-            await asyncio.sleep(wait)
+            try:
+                await asyncio.wait_for(st.wake.wait(), wait)
+            except asyncio.TimeoutError:
+                pass
+
+    def soon(self, name: str) -> bool:
+        """Run a timed feed now instead of at its next turn (after a key for it was saved). False when it is not running."""
+        st = self.states.get(name)
+        wake = getattr(st, "wake", None)
+        if wake is None:
+            return False
+        wake.set()
+        return True
 
     async def _once(self, st: FeedState) -> float:
         feed, f = st.feed, Fetcher(self._client)

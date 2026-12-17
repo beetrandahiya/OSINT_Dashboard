@@ -2511,3 +2511,27 @@ with a time scrubber and wall mode not now.
   and `data/trafikverket-key.txt` (Sweden, Trafikverket open API, Camera objects; the endpoint answered "Invalid
   authentication" without a key, the parser is from the documented field names). Pictures from the 511 sites load without a
   key (checked: Ontario, Florida, Georgia). The feed note lists the lists still waiting for a key. **Untested with real keys.**
+
+### 2026-12-17, key boxes on the Sources page (built)
+
+- He asked whether he must register the camera keys himself or could give me access. Told him: yes, himself, one sign-up
+  per site (13 agencies, no shared key); I cannot (each sign-up confirms an email address; agreeing to their terms in his
+  name is his to do; this session has no browser on his computer). All are optional; Sweden first (only European one).
+- **Key boxes** (his pick): Sources page, right panel, "Keys" (the "keys set" tile scrolls there). Two groups: Services
+  (aisstream, Cloudflare, OpenSanctions, Windy, Brave, GitHub, contact) and Camera lists (12 IBI/511 sites + Trafikverket).
+  Each row: set / not set, "Get a key at <site> ↗" (IBI `/developers/doc`; FL511 and 511PA publish no developer page, so
+  their link is `/my511` and the row says to look for the key in the account), a password box, Save / Remove (asks twice).
+- `POST /api/sources/key` `{id, value|null}` (`sources_api.save_key`): the lookup tool's guard (`lookup.api.refuse`: own
+  host only, own origin, JSON + `X-WW`); keys one word of printable ASCII (4-4000), contact one line; refused when the
+  variable is set (it wins over the file). Files written atomically with mode 0600; 511 keys merged into `511-keys.json`
+  (refused, not overwritten, when that file is broken). The answer carries only booleans, never a value.
+- After a save `web._key_saved` starts what needs it: `Collector.soon(name)` (new: each timed feed waits on an
+  `asyncio.Event` instead of a plain sleep, so it can be run at once) for `cameras` and `cf_radar`; `ais_stream.start()`
+  for aisstream. Nothing happens under `WW_NO_COLLECT`.
+- The keys part of the panel is its own element, rebuilt only when the keys change and never while a box holds typed
+  text (the panel redraws every 10 s).
+- Nevada's 511 host is `www.nvroads.com` (the bare name answers 301).
+- Checked once (test server, empty data folder): a typed key survived a redraw, save wrote `511-keys.json` 0600, remove
+  deleted it, requests without `X-WW` or from another origin got 403, a key with a space was refused. Not tested with
+  real keys.
+

@@ -84,13 +84,29 @@ button.sx-tile[aria-pressed="true"] { box-shadow: var(--u-shadow), inset 0 0 0 1
 .sx-tries td.when { color: var(--u-ink3); font-variant-numeric: tabular-nums; }
 .sx-tries td.what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sx-tries tr.no td.what { color: var(--u-ink2); }
-.sx-keys td { vertical-align: top; }
-.sx-keys td.ks { white-space: nowrap; color: var(--u-ink2); width: 66px; }
-.sx-keys td.ks .u-dot { margin-right: 5px; }
-.sx-keys td.kn { width: 132px; }
-.sx-keys td.kn small { font-family: var(--u-mono); font-size: 10px; }
-.sx-keys td.ku { color: var(--u-ink2); }
-.sx-keys tr.on td.ks { color: var(--u-live); }
+.sx-kg { font: 600 11px/1.3 var(--u-text); color: var(--u-ink2); margin: 12px 0 4px; display: flex; justify-content: space-between; gap: 8px; }
+.sx-kg span { font-weight: 400; color: var(--u-ink3); }
+.sx-keys { list-style: none; margin: 0; padding: 0; }
+.sx-keys li { border-top: .5px solid var(--u-line); padding: 5px 0; }
+.sx-keys li.op { background: var(--u-hover); margin: 0 -8px; padding: 5px 8px 9px; border-radius: var(--u-r3); }
+.sx-kr { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sx-kr .ks { white-space: nowrap; color: var(--u-ink2); width: 60px; flex: none; font-size: 12px; }
+.sx-kr .ks .u-dot { margin-right: 5px; }
+.sx-keys li.on .ks { color: var(--u-live); }
+.sx-kr .kn { flex: 1; min-width: 0; font-size: 12.5px; }
+.sx-kr .kn small { display: block; font-size: 11px; color: var(--u-ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx-kr .kv { margin: 0; flex: none; }
+.sx-kbtn { padding: 4px 10px; flex: none; }
+.sx-kf { margin: 8px 0 0; display: flex; flex-direction: column; gap: 7px; }
+.sx-kf p { margin: 0; }
+.sx-kf a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.sx-kin { font: 12px/1.3 var(--u-mono); padding: 7px 9px; border-radius: var(--u-r3); border: 0; background: var(--u-raise, var(--u-chip));
+  color: var(--u-ink); box-shadow: inset 0 0 0 1px var(--u-line2); width: 100%; min-width: 0; box-sizing: border-box; }
+.sx-kin:focus { outline: 2px solid var(--u-ink2); outline-offset: 1px; }
+.sx-kb { display: flex; gap: 6px; flex-wrap: wrap; }
+.sx-ok { color: var(--u-live); }
+.sx-kmsg { margin: 4px 0 0 68px; }
+#t-keys { cursor: pointer; text-align: left; font: inherit; color: inherit; border: 0; }
 .sx-side p.u-small + p.u-small { margin-top: 6px; }
 .sx-side .sx-note { margin-top: 10px; }
 .sx-side .sx-src { margin-top: 8px; font-size: 12px; }

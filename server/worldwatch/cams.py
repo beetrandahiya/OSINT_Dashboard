@@ -88,7 +88,7 @@ SOURCES = {
 IBI = {"on": ("511on.ca", "Ontario 511", "Ontario"), "ab": ("511.alberta.ca", "511 Alberta", "Alberta"),
        "fl": ("fl511.com", "FL511", "Florida"), "ga": ("511ga.org", "511 Georgia", "Georgia"),
        "pa": ("www.511pa.com", "511PA", "Pennsylvania"), "az": ("az511.gov", "AZ511", "Arizona"),
-       "id": ("511.idaho.gov", "Idaho 511", "Idaho"), "nv": ("nvroads.com", "Nevada 511", "Nevada"),
+       "id": ("511.idaho.gov", "Idaho 511", "Idaho"), "nv": ("www.nvroads.com", "Nevada 511", "Nevada"),
        "ut": ("udottraffic.utah.gov", "UDOT Traffic", "Utah"), "wi": ("511wi.gov", "511 Wisconsin", "Wisconsin"),
        "ct": ("ctroads.org", "CTroads", "Connecticut"), "la": ("511la.org", "511 Louisiana", "Louisiana")}
 for _k, (_h, _n, _p) in IBI.items():

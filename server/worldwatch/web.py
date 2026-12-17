@@ -1356,6 +1356,19 @@ def page(name):
     return serve
 
 
+def _key_saved(what: str):
+    """A key was pasted on the Sources page: start what needs it now instead of at its next turn."""
+    if config.NO_COLLECT:
+        return
+    if what == "aisstream":
+        ais_stream.start()
+    elif what in ("cameras", "cf_radar"):
+        collector.soon(what)
+
+
+sources_api.on_saved = _key_saved
+
+
 @contextlib.asynccontextmanager
 async def lifespan(app):
     from .lookup import store as lookup_store

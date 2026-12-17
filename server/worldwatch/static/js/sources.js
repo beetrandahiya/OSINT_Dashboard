@@ -119,7 +119,8 @@ $('sum').insertAdjacentHTML('beforeend', TILES.map(([k, w, t]) =>
   `<button class="pnl sx-tile" data-only="${k}" aria-pressed="false" title="${esc(t)}. Click to show only these."><b>–</b><span><i class="u-dot ${DOT[k]}"></i>${w}</span></button>`).join('')
   + `<div class="pnl sx-tile" id="t-bytes"><b>–</b><span>downloaded, 24 h</span></div>
      <div class="pnl sx-tile" id="t-tries"><b>–</b><span>fetches, 24 h</span></div>
-     <div class="pnl sx-tile" id="t-keys"><b>–</b><span>keys set<span class="w"> on this server</span></span></div>`);
+     <button class="pnl sx-tile" id="t-keys"><b>–</b><span>keys set<span class="w"> on this server</span></span></button>`);
+$('t-keys').addEventListener('click', () => { sideBox(); $('side-keys').scrollIntoView({block: 'start', behavior: 'smooth'}); });
 $('sum').addEventListener('click', e => {
   const b = e.target.closest('[data-only]'); if (!b) return;
   only = only === b.dataset.only ? null : b.dataset.only; render();
@@ -140,7 +141,7 @@ function tiles() {
   set('t-bytes', size(X.totals.bytes), `downloaded, ${short}`, scope + 'What the timed feeds downloaded, compressed, as it crossed the network. Lookups on request (area aircraft, photos, cards) are not in the log.');
   set('t-tries', X.totals.tries.toLocaleString('en-US'), `fetches, ${short}`, scope + 'Fetch attempts in the collector log, good and failed. One fetch can make several requests (a feed reading five sources is one fetch).');
   const keys = X.keys.filter(k => k.key);
-  set('t-keys', `${keys.filter(k => k.set).length} of ${keys.length}`, null, 'Optional free keys set on this server; the list is on the right, under the selected feed');
+  set('t-keys', `${keys.filter(k => k.set).length} of ${keys.length}`, null, 'Optional free keys set on this server. Click to add or change them (on the right)');
 }
 
 // ---- the tables ----
@@ -265,16 +266,83 @@ function triesHtml(f) {
     }).join('')}</tbody></table>`;
 }
 
-function keysHtml() {
-  if (!X) return '<p class="u-small">Reading which keys this server has…</p>';
-  return `<table class="u-dt sx-keys"><tbody>${X.keys.map(k => {
-    const how = k.problem ? k.problem : k.set ? `set from the ${k.via === 'environment' ? 'variable ' + k.env : 'file'}` : `not set: put it in ${k.file} or ${k.env}`;
-    return `<tr class="${k.set ? 'on' : ''}" title="${esc(k.name)}: ${esc(how)}"><td class="ks"><i class="u-dot ${k.set ? 'ok' : 'off'}"></i>${k.set ? 'set' : 'not set'}</td>
-      <td class="kn">${esc(k.name)}<small>${esc(k.file)}</small></td><td class="ku">${esc(k.unlocks)}</td></tr>`;
-  }).join('')}</tbody></table>
-  <p class="u-hint">Key files go in <span class="u-mono">${esc(X.data_dir)}</span>, one line each, or in the variable named in each row's tooltip.
-    This page only says whether a key is there, never what it is.</p>`;
+// ---- keys: their own part of the right-hand panel, rebuilt only when the keys change, so typing is never wiped ----
+let keysShown = '', keyOpen = null, keyMsg = null;          // what is drawn; the row with its box open; the last answer
+const GROUPS_K = [['services', 'Services'], ['cameras', 'Camera lists · one free sign-up each']];
+function sideBox() {               // the right panel: the selected feed, the keys, the footer
+  if (!$('side-feed')) $('side').innerHTML = '<div id="side-feed"></div><section id="side-keys" aria-label="Keys"></section><div id="side-foot"></div>';
+  return $('side-feed');
 }
+function keyRow(k) {
+  const how = k.problem ? k.problem : k.set ? (k.via === 'environment' ? `set from the variable ${k.env}` : `set, in ${k.file}`) : 'not set';
+  const env = k.via === 'environment';
+  const form = keyOpen === k.id ? `<form class="sx-kf" data-k="${esc(k.id)}" autocomplete="off">
+      ${k.url ? `<p class="u-small"><a href="${esc(k.url)}" target="_blank" rel="noopener noreferrer">Get a key at ${esc(host(k.url))} ↗</a>${k.how ? `<br>${esc(k.how)}.` : ''}</p>` : ''}
+      <input class="sx-kin" type="${k.id === 'contact' ? 'text' : 'password'}" name="v" spellcheck="false" autocapitalize="off"
+        placeholder="${k.id === 'contact' ? 'Email or web address' : 'Paste the key'}" aria-label="${esc(k.name)} key">
+      <div class="sx-kb"><button class="u-btn ink" type="submit">Save</button>
+        ${k.set ? '<button class="u-btn danger" type="button" data-rm>Remove</button>' : ''}
+        <button class="u-btn" type="button" data-cancel>Cancel</button></div>
+      ${keyMsg && keyMsg.id === k.id ? `<p class="u-small ${keyMsg.bad ? 'bad' : 'sx-ok'}" role="status">${esc(keyMsg.text)}</p>` : ''}
+      <p class="u-hint">Saved in ${esc(X.data_dir)}/${esc(k.file)} on the server, readable only by its user. Never shown again here.</p>
+    </form>` : keyMsg && keyMsg.id === k.id && !keyMsg.bad ? `<p class="u-small sx-ok sx-kmsg" role="status">${esc(keyMsg.text)}</p>` : '';
+  return `<li class="${k.set ? 'on' : ''}${keyOpen === k.id ? ' op' : ''}">
+    <div class="sx-kr"><span class="ks" title="${esc(how)}"><i class="u-dot ${k.problem ? 'failing' : k.set ? 'ok' : 'off'}"></i>${k.problem ? 'problem' : k.set ? 'set' : 'not set'}</span>
+      <span class="kn">${esc(k.name)}<small>${esc(k.problem || k.unlocks)}</small></span>
+      ${env ? `<span class="u-hint kv" title="Change it in the variable ${esc(k.env)}">variable</span>`
+        : `<button class="u-btn sx-kbtn" type="button" data-open="${esc(k.id)}" aria-expanded="${keyOpen === k.id}">${k.set ? 'Change' : 'Add'}</button>`}</div>
+    ${form}</li>`;
+}
+function keysSection(force) {
+  sideBox();
+  const el = $('side-keys');
+  if (!X) { if (!el.innerHTML) el.innerHTML = '<h3 class="ph2">Keys</h3><p class="u-small">Reading which keys this server has…</p>'; return; }
+  const sig = JSON.stringify([X.keys.map(k => [k.id, k.set, k.via, k.problem]), keyOpen, keyMsg]);
+  if (!force && sig === keysShown) return;
+  const typed = el.querySelector('.sx-kin')?.value;
+  if (!force && typed) return;                         // someone is typing: leave it alone until they save or cancel
+  keysShown = sig;
+  el.innerHTML = `<h3 class="ph2">Keys <span>all free; files stay out of git</span></h3>
+    ${GROUPS_K.map(([g, title]) => { const ks = X.keys.filter(k => k.group === g); return ks.length ? `
+      <p class="sx-kg">${esc(title)} <span>${ks.filter(k => k.set).length} of ${ks.length} set</span></p>
+      <ul class="sx-keys">${ks.map(keyRow).join('')}</ul>` : ''; }).join('')}
+    <p class="u-hint">This page only says whether a key is there, never what it is. A key can also go in the data folder by hand
+      (<span class="u-mono">${esc(X.data_dir)}</span>), or in the variable named in its row.</p>`;
+  el.querySelector('.sx-kin')?.focus({preventScroll: true});
+}
+async function sendKey(id, value) {
+  try {
+    const r = await fetch('/api/sources/key', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-WW': '1'},
+      body: JSON.stringify({id, value})});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { keyMsg = {id, bad: true, text: d.error || `The server answered ${r.status}.`}; keysSection(true); return; }
+    X = {...X, keys: d.keys}; keyOpen = null; keyMsg = {id, text: (value == null ? 'Removed. ' : 'Saved. ') + (value == null ? '' : d.note || '')};
+    keysSection(true); if (S) tiles();
+    setTimeout(() => { if (keyMsg?.id === id && !keyMsg.bad) { keyMsg = null; keysSection(true); } }, 12000);
+  } catch (e) { keyMsg = {id, bad: true, text: 'The server did not answer.'}; keysSection(true); }
+}
+document.addEventListener('click', e => {
+  const o = e.target.closest('#side-keys [data-open]');
+  if (o) { keyOpen = keyOpen === o.dataset.open ? null : o.dataset.open; keyMsg = null; keysSection(true); return; }
+  if (e.target.closest('#side-keys [data-cancel]')) { keyOpen = null; keyMsg = null; keysSection(true); return; }
+  const rm = e.target.closest('#side-keys [data-rm]');
+  if (rm) {
+    const f = rm.closest('form');
+    if (rm.dataset.sure) sendKey(f.dataset.k, null);
+    else { rm.dataset.sure = '1'; rm.textContent = 'Remove: are you sure?'; }
+  }
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('#side-keys form'); if (!f) return;
+  e.preventDefault();
+  const v = f.elements.v.value.trim();
+  if (!v) { keyMsg = {id: f.dataset.k, bad: true, text: 'Paste the key first.'}; keysSection(true); return; }
+  f.querySelector('[type=submit]').disabled = true;
+  sendKey(f.dataset.k, v);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && e.target.closest?.('#side-keys form')) { keyOpen = null; keyMsg = null; keysSection(true); e.stopPropagation(); }
+});
 
 function processLine() {
   const p = S.process, up = S.now - S.started, c = S.clock;
@@ -286,7 +354,7 @@ function processLine() {
 
 function side() {
   const f = S.feeds.find(x => x.name === sel);
-  if (!f) { swap($('side'), '<p class="u-small">Select a feed.</p>'); return; }
+  if (!f) { swap(sideBox(), '<p class="u-small">Select a feed.</p>'); keysSection(); return; }
   const st = shown(f), k = kind(f), x = X?.feeds?.[f.name], n = now();
   const line = [esc(f.source), k === 'request' ? 'fetched on request' : k === 'stream' ? 'a live stream' : `every ${every(f.interval)}`];
   if (x?.stale_after) line.push(`late after ${every(x.stale_after)}`);
@@ -299,7 +367,7 @@ function side() {
   if (k === 'timer') dl.push(['Tries', `this run ${f.ok_count} good, ${f.fail_count} failed, ${size(f.total_bytes)}` + (x ? ` · 24 h: ${x.tries}, ${size(x.bytes)}` : '')]);
   const c = tries[f.name]?.body;
   const triesNote = k === 'timer' && c?.tries?.length ? `newest ${c.tries.length} of ${c.total.toLocaleString('en-US')} kept` : '';
-  swap($('side'), `<p class="u-eyebrow"><i class="u-dot ${DOT[st]}"></i>Feed · ${WORD[st]}</p>
+  swap(sideBox(), `<p class="u-eyebrow"><i class="u-dot ${DOT[st]}"></i>Feed · ${WORD[st]}</p>
     <h2 class="u-title">${esc(f.layer)}</h2>
     <p class="u-small sx-line">${line.join(' · ')}</p>
     ${f.error ? `<div class="u-chips"><span class="u-chip red">${esc(f.error)}</span></div>` : ''}
@@ -311,10 +379,9 @@ function side() {
     ${triesHtml(f)}
     ${f.note ? `<p class="u-small sx-note">${esc(f.note)}</p>` : ''}
     ${f.limit_note ? `<p class="u-hint">Limit: ${esc(f.limit_note)}</p>` : ''}
-    ${f.home ? `<p class="sx-src">Source: <a data-f="home" href="${esc(f.home)}" target="_blank" rel="noopener noreferrer">${esc(host(f.home))} ↗</a></p>` : ''}
-    <h3 class="ph2">Keys <span>all free; files stay out of git</span></h3>
-    ${keysHtml()}
-    <p class="u-hint sx-foot">${esc(processLine())}<br>Collector log, ${Math.round((X?.kept || 604800) / 86400)} days kept · times in UTC</p>`);
+    ${f.home ? `<p class="sx-src">Source: <a data-f="home" href="${esc(f.home)}" target="_blank" rel="noopener noreferrer">${esc(host(f.home))} ↗</a></p>` : ''}`);
+  keysSection();
+  swap($('side-foot'), `<p class="u-hint sx-foot">${esc(processLine())}<br>Collector log, ${Math.round((X?.kept || 604800) / 86400)} days kept · times in UTC</p>`);
 }
 
 // ---- drawing ----

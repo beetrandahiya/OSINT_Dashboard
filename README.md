@@ -27,8 +27,13 @@ Stop it with Ctrl-C. Collected data is kept in `data/` and survives restarts.
 Each goes in its own one-line file in the `data` folder, which sits in the project's top folder
 (next to `README.md`, not inside `server`). It is created on first start; git ignores it. Never put a
 key in git: a key pushed to GitHub gets reported and revoked within minutes. Each can also be given as
-the environment variable shown. Restart the server after adding one. Without them everything else works;
-the feed report shows the missing ones as "not set up".
+the environment variable shown. Without them everything else works; the feed report shows the missing ones
+as "not set up".
+
+The easy way: open **Sources** (top bar), click "keys set", and press **Add** beside a key. Each row links to
+where that key is registered; paste the key and Save. The server writes the file for you (readable only by its
+own user) and starts what needs it at once. The page never shows a key again. It answers only on the computer
+the server runs on (or over Tailscale when `WW_LOOKUP_REMOTE=1`). Keys put in a file by hand need a restart.
 
 | File (or variable) | Register at | Switches on |
 |---|---|---|
@@ -36,7 +41,7 @@ the feed report shows the missing ones as "not set up".
 | `data/opensanctions-key.txt` (`WW_OPENSANCTIONS_KEY`) | opensanctions.org/api, free for non-commercial use | sanctions and politically-exposed-person lists in people dossiers |
 | `data/cloudflare-token.txt` (`WW_CLOUDFLARE_TOKEN`) | dash.cloudflare.com: My Profile > API Tokens > custom token with Account > Radar > Read, free | internet hijacks and route leaks, Cloudflare's outage notes, cable cuts |
 | `data/windy-key.txt` (`WW_WINDY_KEY`) | api.windy.com/keys (Webcams API, free tier) | public webcams worldwide in the Cameras layer |
-| `data/511-keys.json` | each site's own sign-up, then Developers: 511on.ca, 511.alberta.ca, fl511.com, 511ga.org, 511pa.com, az511.gov, 511.idaho.gov, nvroads.com, udottraffic.utah.gov, 511wi.gov, ctroads.org, 511la.org (all free) | their road cameras in the Cameras layer. One file for all: `{"511on.ca": "<key>", "fl511.com": "<key>"}`; sites without a key are skipped |
+| `data/511-keys.json` | each site's own sign-up, then Developers: 511on.ca, 511.alberta.ca, fl511.com, 511ga.org, 511pa.com, az511.gov, 511.idaho.gov, www.nvroads.com, udottraffic.utah.gov, 511wi.gov, ctroads.org, 511la.org (all free) | their road cameras in the Cameras layer. One file for all: `{"511on.ca": "<key>", "fl511.com": "<key>"}`; sites without a key are skipped |
 | `data/trafikverket-key.txt` | data.trafikverket.se (free account, then create a key) | Sweden's road cameras in the Cameras layer |
 | `data/brave-key.txt` (`WW_BRAVE_KEY`) | api-dashboard.search.brave.com (free monthly credit, needs a payment card) | ship photos from VesselFinder when Wikimedia has none |
 | `data/github-token.txt` (`WW_GITHUB_TOKEN`) | github.com: Settings > Developer settings > Fine-grained tokens, **no permissions at all** (public data only), free | Investigate: GitHub account and commit-email leads at 5,000 requests an hour instead of 60 |
