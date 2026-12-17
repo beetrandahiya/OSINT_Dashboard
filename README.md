@@ -92,7 +92,7 @@ please don't shorten them.
 | Internet outages | IODA (Georgia Tech) | 5 min |
 | Internet hijacks, leaks, outage notes | Cloudflare Radar (key) | 15 min |
 | Ships, northern Baltic / worldwide | Digitraffic, Finland / aisstream.io (key) | 60 s / live stream |
-| Public cameras | TfL, NYC DOT, Caltrans, LTA Singapore, HK Transport Dept, Fintraffic; Windy (key) | daily list; Windy on request |
+| Public cameras | Road and traffic operators' own open lists, no key: TfL, NYC DOT, Caltrans, WSDOT, Ohio, Michigan, TxDOT, Minnesota, Colorado, New York State, Nebraska, Kansas, Iowa, Indiana, Oregon, North and South Dakota, Montana, South Carolina, Virginia, Maryland, Delaware, Missouri, Alabama, DriveBC, Calgary, Toronto, Ottawa, DGT Spain, Madrid, Autostrade per l'Italia, Croatia, Lithuania, Estonia, Norway, Iceland, Ireland (TII), Geneva, Andorra, Luxembourg, Fintraffic, LTA Singapore, HK Transport Dept, Taiwan THB, NZTA, QLDTraffic, Japan MLIT; Windy (key) | daily list; Windy on request |
 | Listening stations | KiwiSDR public list | hourly |
 | Country tables for flags | ICAO (via tar1090), ITU (via Wikidata), CelesTrak | weekly |
 | Munich weather and warnings | German Weather Service via Bright Sky | 10 min |
