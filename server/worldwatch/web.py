@@ -1089,27 +1089,44 @@ def _sanctioned(lists, ships, feeds, lists_read):
 
 async def camera_image(request):
     """A public camera's current picture, fetched by our server (so the camera operator sees this server, not the
-    browser), only from the six camera hosts we list; cached 30 s. Singapore's picture addresses change every minute,
-    so for those the current list is asked first."""
+    browser), only from the camera hosts in `cams.IMAGE_HOSTS` (every redirect hop too); cached 15 s. Cameras whose
+    picture address changes are looked up by camera id from the operator's own list: Singapore (`sg=`), Japan's MLIT
+    (`jp=`) and Estonia (`ee=`); TxDOT sends its picture inside JSON (`tx=<district>:<camera>`). An answer that is
+    not a picture (an error page, an empty file) is refused."""
     u = request.query_params.get("u", "")
-    cam = request.query_params.get("sg")
+    kind = next((k for k in ("sg", *cams.LOOKUP) if request.query_params.get(k)), None)
+    key = request.query_params.get(kind, "") if kind else ""
     try:
-        async with httpx.AsyncClient(timeout=15, headers={"User-Agent": config.USER_AGENT}, follow_redirects=True) as c:
-            if cam:
-                d = (await c.get("https://api.data.gov.sg/v1/transport/traffic-images")).json()
-                u = next((x["image"] for x in (d.get("items") or [{}])[0].get("cameras", []) if x["camera_id"] == cam), "")
-            if not cams.IMAGE_HOSTS.match(u):
-                return JSONResponse({"error": "not a camera address we know"}, status_code=400)
-            hit = _CAM_IMG.get(u)
-            if hit and time.time() - hit[0] < (2 if "nyctmc" in u else 15):     # NYC publishes a new still every second or two
+        async with httpx.AsyncClient(timeout=15, headers={"User-Agent": config.USER_AGENT}, follow_redirects=False) as c:
+            ck = f"{kind}:{key}" if kind else u
+            hit = _CAM_IMG.get(ck)
+            if hit and time.time() - hit[0] < (2 if "nyctmc" in ck else 15):     # NYC publishes a new still every second or two
                 body, ctype = hit[1], hit[2]
             else:
-                r = await c.get(u)
-                r.raise_for_status()
-                body, ctype = r.content, r.headers.get("content-type", "image/jpeg")
+                body = None
+                if kind == "sg":
+                    d = (await c.get("https://api.data.gov.sg/v1/transport/traffic-images")).json()
+                    u = next((x["image"] for x in (d.get("items") or [{}])[0].get("cameras", []) if x["camera_id"] == key), "")
+                elif kind:
+                    u, body = await cams.picture(c, kind, key)
+                ctype = None
+                for _ in range(4):                       # follow redirects only while they stay on the list
+                    if body is not None:
+                        break
+                    if not cams.IMAGE_HOSTS.match(u or ""):
+                        return JSONResponse({"error": "not a camera address we know"}, status_code=400)
+                    r = await c.get(u)
+                    if r.is_redirect:
+                        u = str(r.url.join(r.headers.get("location", "")))
+                        continue
+                    r.raise_for_status()
+                    body, ctype = r.content, r.headers.get("content-type")
+                ctype = cams.picture_type(body or b"", ctype)
+                if not ctype:
+                    raise ValueError("the answer was not a picture")
                 if len(_CAM_IMG) > 200:
                     _CAM_IMG.clear()
-                _CAM_IMG[u] = (time.time(), body, ctype)
+                _CAM_IMG[ck] = (time.time(), body, ctype)
     except (httpx.HTTPError, ValueError) as e:
         return JSONResponse({"error": f"the camera did not answer ({type(e).__name__})"}, status_code=502)
     return Response(body, media_type=ctype, headers={"Cache-Control": "no-store"})

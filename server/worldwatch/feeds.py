@@ -807,22 +807,46 @@ async def sdr_receivers(feed: Feed, f: Fetcher) -> Result:
 
 
 async def cameras(feed: Feed, f: Fetcher) -> Result:
-    """Public road and traffic cameras from six official open sources (see cams.py); lists daily, pictures on demand.
-    A source that fails keeps its last list from this run."""
+    """Public road and traffic cameras from the operators' own open lists (see cams.py); lists daily, pictures on
+    demand. A source that fails keeps its last list from this run; the others are read regardless."""
     have, problems = feed.memo.setdefault("cams", {}), []
     ua = {"User-Agent": config.USER_AGENT}
-    async def take(key, label, coro, again=None):
+    async def take(key, label, make, retry=True):
         for attempt in (0, 1):                       # one retry after a pause: these servers time out now and then
             try:
-                got = await (coro if attempt == 0 else again())
-                if got:
-                    have[key] = got
+                got = await make()
+                if not got:
+                    raise RuntimeError("no cameras in the list")
+                have[key] = got
                 return
             except Exception as e:
-                if attempt or again is None:
+                if attempt or not retry:
                     problems.append(f"{label} ({type(e).__name__}{', kept the last list' if key in have else ''})")
                     return
                 await asyncio.sleep(10)
+    def get(url, parse, text=False, **kw):
+        return lambda: _with(f, url, {**ua, **kw.pop("headers", {})}, parse, text=text)
+    async def ws():
+        return cams.wsdot((await f.get("https://data.wsdot.wa.gov/travelcenter/Cameras.json", headers=ua, timeout=60)).content)
+    async def gql(base, src, box):
+        """A CARS 511 site's map API: the same question its own map page asks (POST)."""
+        r = await f.client.post(base + "/api/graphql", json=cams.cars_query(box), headers={**ua, "Accept": "application/json"}, timeout=40)
+        f.wire_bytes += r.num_bytes_downloaded
+        r.raise_for_status()
+        return cams.cars_graphql(r.json(), src, box)
+    async def parts(key, names, one):
+        """Lists read in parts (TxDOT districts, MLIT bureaus): a part that fails keeps its cameras from the last list."""
+        out, failed = [], []
+        for n in names:
+            try:
+                out += await one(n)
+            except Exception:
+                failed.append(n)
+                out += [c for c in have.get(key, []) if c["id"].startswith(f"{key}:{n}")]
+            await asyncio.sleep(0.5)
+        if failed:
+            problems.append(f"{cams.SOURCES[key][0]} parts {', '.join(failed)} (kept their last list)")
+        return out
     async def ca():
         out = []
         for dist in range(1, 13):
@@ -832,22 +856,88 @@ async def cameras(feed: Feed, f: Fetcher) -> Result:
                 pass
             await asyncio.sleep(0.5)
         return out
-    await take("tfl", "London", _with(f, "https://api.tfl.gov.uk/Place/Type/JamCam", ua, cams.tfl),
-               lambda: _with(f, "https://api.tfl.gov.uk/Place/Type/JamCam", ua, cams.tfl))
-    await take("nyc", "New York", _with(f, "https://webcams.nyctmc.org/api/cameras", ua, cams.nyc),
-               lambda: _with(f, "https://webcams.nyctmc.org/api/cameras", ua, cams.nyc))
-    await take("caltrans", "California", ca())
-    await take("sg", "Singapore", _with(f, "https://api.data.gov.sg/v1/transport/traffic-images", ua, cams.singapore),
-               lambda: _with(f, "https://api.data.gov.sg/v1/transport/traffic-images", ua, cams.singapore))
-    await take("hk", "Hong Kong", _with(f, "https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_En.xml", ua, cams.hongkong, text=True),
-               lambda: _with(f, "https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_En.xml", ua, cams.hongkong, text=True))
-    await take("fi", "Finland", _with(f, "https://tie.digitraffic.fi/api/weathercam/v1/stations", {**ua, "Accept-Encoding": "gzip"}, cams.finland))
+    async def tx_one(dist):
+        return cams.txdot((await f.get(cams.TX_LIST.format(dist), headers=ua, timeout=40)).json(), dist)
+    async def jp_one(bureau):
+        return cams.japan((await f.get(cams.JP_PAGE.format(bureau), headers=ua, timeout=40)).text)
+    async def lt():
+        table = (await f.get("https://eismoinfo.lt/eismoinfo-backend/camera-info-table", headers=ua, timeout=40)).json()
+        layer = (await f.get("https://eismoinfo.lt/eismoinfo-backend/layer-static-features/VKR?lks=false", headers=ua, timeout=40)).json()
+        return cams.lithuania(table, layer)
+    async def iteris(state, kinds, box):
+        seen, out = set(), []
+        for kind in kinds:
+            out += cams.iteris((await f.get(f"https://{state}.cdn.iteris-atis.com/geojson/icons/metadata/icons.{kind}.geojson", headers=ua, timeout=40)).json(),
+                               state, box, seen)
+        return out
+    async def qld():
+        out = []
+        for kind in ("traffic", "flood"):
+            out += cams.queensland((await f.get(f"https://data.qldtraffic.qld.gov.au/{'webcameras' if kind == 'traffic' else 'floodcameras'}.geojson",
+                                                headers=ua, timeout=40)).json(), kind)
+        return out
+    from urllib.parse import quote
+    ohio_box = json.dumps({"lowLongitude": -85.0, "highLongitude": -80.3, "lowLatitude": 38.2, "highLatitude": 42.4, "routeDirection": "", "routeName": ""})
+    cars = {"mn": ("Minnesota", "https://api-511x-mn.carsprogram.org", (43.4, 49.5, -97.3, -89.4)), "co": ("Colorado", "https://api-511x-co.carsprogram.org", (36.9, 41.1, -109.1, -102.0)),
+            "ny": ("New York State", "https://api-511x-nysdot.carsprogram.org", (40.4, 45.1, -79.8, -71.8))}
+    cars_api = {"ne": ("Nebraska", "https://new.511.nebraska.gov", (39.9, 43.1, -104.1, -95.3)), "ks": ("Kansas", "https://www.kandrive.gov", (36.9, 40.1, -102.1, -94.5)),
+                "ia": ("Iowa", "https://511ia.org", (40.3, 43.6, -96.7, -90.1)), "in": ("Indiana", "https://511in.org", (37.7, 41.8, -88.1, -84.7)),
+                "ie": ("Ireland", "https://traffic.tii.ie", (51.3, 55.5, -10.7, -5.9))}
+    jobs = [
+        ("tfl", "London", get("https://api.tfl.gov.uk/Place/Type/JamCam", cams.tfl)),
+        ("nyc", "New York", get("https://webcams.nyctmc.org/api/cameras", cams.nyc)),
+        ("caltrans", "California", ca, False),
+        ("sg", "Singapore", get("https://api.data.gov.sg/v1/transport/traffic-images", cams.singapore)),
+        ("hk", "Hong Kong", get("https://static.data.gov.hk/td/traffic-snapshot-images/code/Traffic_Camera_Locations_En.xml", cams.hongkong, text=True)),
+        ("fi", "Finland", get("https://tie.digitraffic.fi/api/weathercam/v1/stations", cams.finland, headers={"Accept-Encoding": "gzip"})),
+        ("wsdot", "Washington", ws),
+        ("oh", "Ohio", get("https://api.ohgo.com/roadmarkers/cameras?pointData=" + quote(ohio_box), cams.ohio)),
+        ("mi", "Michigan", get("https://mdotjboss.state.mi.us/MiDrive/camera/list", cams.michigan)),
+        ("tx", "Texas", lambda: parts("tx", list(cams.TX_DISTRICTS), tx_one), False),
+        *[(k, name, get(base + "/cameras/map-features", lambda d, k=k, box=box: cams.cars511x(d, k, box))) for k, (name, base, box) in cars.items()],
+        *[(k, name, lambda k=k, base=base, box=box: gql(base, k, box)) for k, (name, base, box) in cars_api.items()],
+        ("or", "Oregon", get("https://www.tripcheck.com/Scripts/map/data/cctvinventory.js", cams.oregon, text=True)),
+        ("nd", "North Dakota", get("https://travelfiles.dot.nd.gov/geojson_nc/cameras.json", cams.north_dakota)),
+        ("sd", "South Dakota", lambda: iteris("sd", ("cameras", "rwis"), (42.4, 46.0, -104.1, -96.4))),
+        ("mt", "Montana", lambda: iteris("mt", ("rwis",), (44.3, 49.1, -116.1, -104.0))),
+        ("sc", "South Carolina", get("https://sc.cdn.iteris-atis.com/geojson/icons/metadata/icons.cameras.geojson",
+                                     lambda d: cams.iteris_streams(d, "sc", (32.0, 35.3, -83.4, -78.5), r"s\d+\.us-east-1\.skyvdn\.com"))),
+        ("va", "Virginia", get("https://511.vdot.virginia.gov/services/511/map/layers/map/cams",
+                               lambda d: cams.iteris_streams(d, "va", (36.5, 39.5, -83.7, -75.2), r"media-sfs\d+\.vdotcameras\.com"))),
+        ("md", "Maryland", get("https://chartexp1.sha.maryland.gov/CHARTExportClientService/getCameraMapDataJSON.do", cams.maryland)),
+        ("de", "Delaware", get("https://tmc.deldot.gov/json/videocamera.json", cams.delaware)),
+        ("mo", "Missouri", get("https://traveler.modot.org/timconfig/feed/desktop/StreamingCams2.json", cams.missouri)),
+        ("al", "Alabama", get("https://api.algotraffic.com/v4.0/Cameras", cams.alabama)),
+        ("bc", "British Columbia", get("https://www.drivebc.ca/api/webcams/", cams.drivebc)),
+        ("cgy", "Calgary", get("https://data.calgary.ca/resource/k7p9-kppz.json?$limit=2000", cams.calgary)),
+        ("tor", "Toronto", get("https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/a3309088-5fd4-4d34-8297-77c8301840ac/resource/"
+                               "4a568300-c7f8-496d-b150-dff6f5dc6d4f/download/traffic-camera-list-4326.geojson", cams.toronto)),
+        ("ott", "Ottawa", get("https://traffic.ottawa.ca/beta/camera_list", cams.ottawa)),
+        ("es", "Spain", get("https://www.dgt.es/.content/.assets/json/camaras.json", cams.spain)),
+        ("mad", "Madrid", get("https://informo.madrid.es/informo/tmadrid/CCTV.kml", cams.madrid, text=True)),
+        ("it", "Italy", get("https://viabilita.autostrade.it/json/webcams.json", cams.italy)),
+        ("hr", "Croatia", get("https://cro3-tmp.hac.hr/api/publications/Cameras?filters=ImageUrl!=null", cams.croatia)),
+        ("lt", "Lithuania", lt),
+        ("ee", "Estonia", get(cams.EE_LIST, cams.estonia)),
+        ("no", "Norway", get("https://ogckart-sn1.atlas.vegvesen.no/wfs?service=wfs&version=2.0.0&request=GetFeature&typeNames=datex_3_1:CctvSimple_v2"
+                             "&outputFormat=application/json&srsName=EPSG:4326", cams.norway)),
+        ("is", "Iceland", get("https://gagnaveita.vegagerdin.is/api/vefmyndavelar2014_1", cams.iceland)),
+        ("gva", "Geneva", get("https://vector.sitg.ge.ch/arcgis/rest/services/INFOMOB_CAMERA/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson", cams.geneva)),
+        ("ad", "Andorra", get("https://app.mobilitat.ad/api/v1/cameras", cams.andorra)),
+        ("lu", "Luxembourg", get("https://www.cita.lu/kml/cameras.kml", cams.luxembourg, text=True)),
+        ("tw", "Taiwan", get("https://thbapp.thb.gov.tw/services/cctv/thb", cams.taiwan)),
+        ("nz", "New Zealand", get("https://trafficnz.info/service/traffic/rest/4/cameras/all", cams.new_zealand, text=True)),
+        ("qld", "Queensland", qld),
+        ("jp", "Japan", lambda: parts("jp", list(cams.JP_BUREAUS), jp_one), False),
+    ]
+    for key, label, make, *opt in jobs:
+        await take(key, label, make, *opt)
     allc = [c for v in have.values() for c in v]
     if not allc:
         raise RuntimeError("; ".join(problems) or "no camera list answered")
     counts = {k: len(v) for k, v in have.items()}
     return Result(len(allc), {"cameras": allc, "counts": counts, "sources": cams.SOURCES}, data_time=time.time(), data_label="lists read",
-                  note=", ".join(f"{cams.SOURCES[k][0]} {n}" for k, n in counts.items()) + ("; failed: " + ", ".join(problems) if problems else ""))
+                  note=f"{len(allc):,} cameras from {len(counts)} operators" + ("; failed: " + ", ".join(problems) if problems else ""))
 
 
 async def _with(f, url, headers, parse, text=False):
@@ -1427,8 +1517,10 @@ FEEDS = [
          30 * 86400, postal_codes, stale_after=None, min_retry=6 * 3600, limit_note="checks once a month whether GeoNames published a newer file (20 MB); builds the table only then"),
     Feed("sdr", "Listening stations (KiwiSDR)", "kiwisdr.com, via rx.linkfanel.net", "http://kiwisdr.com/public/",
          3600, sdr_receivers, min_retry=900, limit_note="one 0.9 MB list an hour"),
-    Feed("cameras", "Public cameras", "TfL, NYC DOT, Caltrans, LTA Singapore, HK Transport Dept, Fintraffic", "https://tfl.gov.uk",
-         86400, cameras, min_retry=1800, limit_note="camera lists once a day (~20 MB, mostly Caltrans); pictures only when a card opens"),
+    Feed("cameras", "Public cameras", "Road and traffic operators' own open camera lists: TfL, NYC DOT, Caltrans, 21 more US state DOTs, "
+         "DriveBC, Calgary, Toronto, Ottawa, DGT, Madrid, Autostrade, HAC, Via Lietuva, Transpordiamet, Statens vegvesen, Vegagerðin, TII, "
+         "Geneva, Mobilitat, CITA, Fintraffic, LTA, HK TD, Taiwan THB, NZTA, QLDTraffic, MLIT", "https://tfl.gov.uk",
+         86400, cameras, min_retry=1800, limit_note="camera lists once a day (~60 lists, ~45 MB); pictures only when a card opens"),
     Feed("cf_radar", "Internet hijacks, leaks and outage notes", "Cloudflare Radar", "https://radar.cloudflare.com",
          900, radar_feed, min_retry=600, limit_note="free token; three requests every 15 minutes"),
     Feed("cable_faults", "Cable faults in the news", "SubTel Forum, GDELT", "https://subtelforum.com/category/cable-faults-maintenance/",
