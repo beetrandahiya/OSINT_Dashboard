@@ -26,6 +26,7 @@ from .feeds import Fetcher, _readsb_aircraft, adsbfi_area
 from .lookup import api as lookup_api
 from .connections import api as connections_api
 from . import sources_api
+from . import watch_api
 
 STATIC = Path(__file__).parent / "static"
 collector = Collector()
@@ -93,6 +94,7 @@ async def status(request):
             f.update(state="waiting", note="not set up" + f["error"].split("not set up", 1)[1], error=None)
     s["process"] = _process()
     s["home"] = {"lat": config.HOME_LAT, "lon": config.HOME_LON}
+    s["alerts"] = watch_store.summary()
     # ?lite=1: the page's 5-second poll leaves out what does not change (names, sources, intervals) and the byte
     # counters; it asks for everything once at start and while the feeds list is open (about 8.7 KB -> 3-4 KB gzipped per poll)
     if request.query_params.get("lite"):
@@ -1212,8 +1214,7 @@ async def flight_patterns(request):
 HOT_INPUTS = ("unrest", "navwarn", "airspace", "gps_live", "quakes", "gdacs", "front_ukraine", "outages")
 
 
-async def hotspot_list(request):
-    """Places where several kinds of signal coincide (hotspots.py), from what the server holds right now."""
+async def _hot_now():
     await _patterns()
     orbits = (_PATTERNS.value or {}).get("orbits", [])
     try:
@@ -1222,8 +1223,21 @@ async def hotspot_list(request):
     except Exception:
         spikes = []
     key = (_fetched(*HOT_INPUTS), news_window._files_key(), _PATTERNS.key)
-    enc = await _HOT.get(key, hotspots.compute, collector.states, spikes, orbits)
-    return wire.respond(request, enc, {"now": time.time()})
+    return await _HOT.get(key, hotspots.compute, collector.states, spikes, orbits)
+
+
+async def hotspot_list(request):
+    """Places where several kinds of signal coincide (hotspots.py), from what the server holds right now."""
+    return wire.respond(request, await _hot_now(), {"now": time.time()})
+
+
+async def _derived():
+    """Breaking-news jumps and hotspots, for search and the watch areas (watch_api.py)."""
+    await _hot_now()
+    return {"spikes": (_SPIKES.value or {}).get("spikes", []), "hotspots": (_HOT.value or {}).get("hotspots", [])}
+
+
+watch_routes, watch_loop, watch_store = watch_api.make(collector, ais_stream, _derived)
 
 
 async def trail(request):
@@ -1275,7 +1289,10 @@ async def lifespan(app):
     await collector.start()
     if not config.NO_COLLECT:
         ais_stream.start()
+        watch_task = asyncio.create_task(watch_loop())
     yield
+    if not config.NO_COLLECT:
+        watch_task.cancel()
     if not config.NO_COLLECT:
         await ais_stream.stop()
     await collector.stop()
@@ -1291,6 +1308,7 @@ app = Starlette(lifespan=lifespan, middleware=[Middleware(GZipMiddleware, minimu
     *lookup_api.routes,
     *connections_api.routes,
     *sources_api.routes,
+    *watch_routes,
     *dossier.make_routes(collector),
     Route("/api/status", status),
     Route("/api/data/{name}", data),

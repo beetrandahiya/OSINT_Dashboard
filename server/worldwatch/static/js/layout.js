@@ -59,6 +59,7 @@ export function apply() {
   park($('#sidebar .seg.wide'), $('#world-head'));
   park($('.side-head .seg'), $('#vbar'));
   park($('#three'), $('#vbar'));
+  park($('#drawbar'), $('#vbar'));
   park($('#views'), $('#vbar'), $('#vbtn'));
   park($('#spaceweather'), $('#mk-sky'));
   setFold('l', fold.l, false); setFold('r', fold.r, false);

@@ -2448,3 +2448,37 @@ picture first.
   the 48 h history store with a time scrubber; a wall / cinema mode for the big screen; more public DOT cameras and live
   TV news streams; search for anything by callsign, registration, hex, IMO, MMSI, NORAD id. Optional: prediction-market
   odds labelled as bettors' prices, crypto wallets in Connections, Telegram channels labelled "place named in the post".
+
+### 2026-12-17, his picks from that list: drawing, watch areas with alerts, search for anything, more cameras (built, waiting for review)
+
+His answers: drawing and measuring yes; watch areas and alerts yes; search for anything yes; more cameras yes (**no live TV**:
+"you can watch anyway on YouTube"); **no Telegram channels** ("half of the information was not super reliable"); history
+with a time scrubber and wall mode not now.
+- **One index of everything** (`index.py`): every item with a name or a place from the collector's payloads (aircraft by
+  callsign / registration / hex / type, ships by name / IMO / MMSI / callsign, satellites by name / NORAD id, events, news
+  places, bases, nuclear sites, cameras, receivers, cables, hotspots, spikes...), built in parts cached by their feeds' fetch
+  times. Ranking: exact identifier, exact title, title prefix, word prefixes, substring; at most 8 per layer. VIP planes not
+  in the air are found but marked "not in the air in our feeds now" (row greyed, not clickable).
+- **Search** (`/api/find`, `main.js`): Countries (local) / On the map now (the index, every feed, also layers that are off)
+  / People (Wikidata). A click calls `openItem()`: switches the item's layer on, waits for its feed, picks it; an aircraft
+  seen only by the live area feed makes the map fly there first (the area feed then loads); gives up after 12 s and just
+  shows the place. Enter opens the first result.
+- **Drawing** (`static/js/draw.js`, layer `shapes`, always on, no chip; buttons Measure / Circle / Area / Kept in the bottom
+  bar, or under the search box in the other themes): great-circle lines with leg lengths and headings, km and nautical
+  miles; circles (radius, area, circumference); areas (area, perimeter). Double-click or Enter finishes, Backspace removes
+  the last point, Esc stops. The finished shape opens as a card: name and "Keep it" (stored on the server in
+  `data/watch.db`, so every computer sees it), Export GeoJSON, Delete (asks twice), and for circles and areas:
+- **What's inside** (`POST /api/area`): everything the server holds inside the shape right now, from every feed, grouped
+  by layer, each row opens the item. Satellites are not counted (positions are computed in the browser).
+- **Watch this area** (`watch.py`, `watch_api.py`): pick kinds (military aircraft, VIP and government planes, warships,
+  protests and clashes, breaking news, hotspots, quakes, navy warnings, front-line changes...). The server looks every
+  minute while any area is watched. The first look notes what is already there (no alerts for that); an event alerts once,
+  an aircraft or ship when it enters and again only after 30 min away; at most 25 alerts per area per look, the rest as one
+  summary alert. Alerts kept 14 days. **Bell** in the top bar (`alerts.js`) with the unread count from the status poll;
+  the list opens each item; browser notifications when he allows them (asked when he presses "Start watching"). Nothing
+  is sent to any outside service. Phone push (e.g. ntfy) not built: his call.
+- Writes to these routes need `X-WW: 1` and a same-host origin, like the lookup routes.
+- Checked once in headless Chromium (light, flat map): search "rch" -> RCH C-17s, click opened the card; circle over
+  Munich -> 29 news places, 63 bases, 19 nuclear sites, 9 aircraft, 19 receivers inside; line 518 km in two legs; a
+  watched test circle raised "Attack: Saxony" within a minute and the bell showed 1. No page errors. Test shape and
+  alerts deleted. **Not checked:** the globe, dark mode, God's eye and Apple themes, Safari, notifications.

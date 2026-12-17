@@ -57,7 +57,14 @@
     <a href="/connections">Connections</a>
     <a href="/lookup">Investigate</a>
   </div>
-  <div class="find" id="find"><input id="find-q" type="search" placeholder="Find a place, a person, or anything on the map" aria-label="Find a place, a person, or anything on the map" spellcheck="false" autocomplete="off"><ul class="find-list" id="find-list" hidden></ul></div>
+  <div class="find" id="find"><input id="find-q" type="search" placeholder="Search: callsign, ship, IMO, satellite, place, person, country" aria-label="Search the map: callsign, registration, ship name, IMO, MMSI, satellite, place, person or country" spellcheck="false" autocomplete="off"><ul class="find-list" id="find-list" hidden></ul></div>
+  <div class="drawbar" id="drawbar" role="group" aria-label="Draw and measure">
+    <button data-tool="line" aria-pressed="false" title="Measure a distance: click points, double-click to finish"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 13.5 13.5 2.5" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 1.8" fill="none"/><circle cx="2.5" cy="13.5" r="1.8" fill="currentColor"/><circle cx="13.5" cy="2.5" r="1.8" fill="currentColor"/></svg>Measure</button>
+    <button data-tool="circle" aria-pressed="false" title="Draw a circle: click the centre, then the edge"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/></svg>Circle</button>
+    <button data-tool="polygon" aria-pressed="false" title="Draw an area: click the corners, double-click to close"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 4.5 11.5 2.5 13.5 11 5 13.5Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>Area</button>
+    <button id="draw-saved" aria-expanded="false" aria-controls="draw-list" title="Shapes you kept">Kept<b id="draw-n"></b></button>
+    <ul class="draw-list" id="draw-list" hidden></ul>
+  </div>
   <div class="chips" id="chips" role="group" aria-label="Layers"></div>
   <ul class="list" id="list" role="listbox" aria-label="Latest events"></ul>
   <div class="munich" id="munich" hidden></div>
@@ -75,6 +82,7 @@
 </div>
 
 <div class="loadbar" id="loadbar" hidden></div>
+<div class="drawhint" id="drawhint" role="status" hidden></div>
 <div class="glass legend" id="legend" aria-label="What the symbols mean"><div class="lg-head"><h3>Legend</h3><button class="mini" id="legend-mini" aria-label="Minimise the legend" title="Minimise"></button></div><div class="lg-body"></div></div>
 <div class="glass markets" id="marketsbar" aria-label="Markets and space weather"><button class="mini" id="markets-mini" aria-label="Minimise the markets strip" title="Minimise"></button><span id="markets" class="quotes"></span><span id="spaceweather" class="quotes"></span></div>
 

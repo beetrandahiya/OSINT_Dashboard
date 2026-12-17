@@ -39,9 +39,11 @@ import {renderLegend} from './legend.js';
 import {attachImaged} from './imaged.js';
 import {attachModels} from './models3d.js';
 import {edge, edgeColour} from './edge.js';
+import {shapesLayer, initDraw, stopTool, drawing} from './draw.js';
+import {initAlerts} from './alerts.js';
 
 // Order = drawing order on the map, bottom first.
-const LAYERS = [photo, livephoto, sharp, night, aurora, gps, gpsLive, front, bases, nuclear, airspace, hijacks, cables, fires, ships, warships, cameras, sdr, sanctioned, people, leadersToday, civil, military, orbits, tankers, vip, doomsday, satellites, outages, launches, hazards, navwarn, quakes, unrestSingle, unrest, news, spikes, hotspots, rain, lightning];
+const LAYERS = [photo, livephoto, sharp, night, aurora, gps, gpsLive, front, bases, nuclear, airspace, hijacks, cables, fires, ships, warships, cameras, sdr, sanctioned, people, leadersToday, civil, military, orbits, tankers, vip, doomsday, satellites, outages, launches, hazards, navwarn, quakes, unrestSingle, unrest, news, spikes, hotspots, rain, lightning, shapesLayer];   // shapesLayer: drawn lines, circles and areas (draw.js), always on, no chip
 const CHIPS = [hotspots, news, spikes, unrest, unrestSingle, front, navwarn, airspace, quakes, hazards, outages, hijacks, bases, nuclear, civil, military, orbits, tankers, vip, doomsday, satellites, launches, ships, warships, sanctioned, cameras, sdr, people, leadersToday, fires, gps, gpsLive, cables, rain, lightning, night, aurora, photo, livephoto, sharp];   // disaster imagery (maxar.js) is off for now at the owner's request; code and feeds kept
 const byId = Object.fromEntries(LAYERS.map(l => [l.id, l]));
 
@@ -125,6 +127,7 @@ try {
   if (localStorage.getItem('ww-layers-v') === '2') Object.assign(on, JSON.parse(localStorage.getItem('ww-layers') || '{}'));
   else localStorage.setItem('ww-layers-v', '2');
 } catch (e) { /* private window */ }
+on.shapes = true;
 let ready = false, picked = null, status = null, lastAnswer = 0, got = new Set(LAYERS.filter(l => l.local).map(l => l.id));
 
 const LOW = ['ww-fires', 'ww-cables', 'ww-gps'];
@@ -239,6 +242,7 @@ map.on('load', () => {
   const NO_CLICK = ['ww-ship-trail', 'ww-photo', 'ww-live-goesw', 'ww-live-goese', 'ww-live-iodc', 'ww-live-mtg', 'ww-sharp', 'ww-lightning', 'ww-night', 'ww-rain', 'ww-aurora', 'ww-aurora-s', 'ww-iss-track', 'ww-air-route', 'ww-air-trail', 'ww-hazards-track', 'ww-people-label'];
   const hit = LAYERS.flatMap(l => l.layers).filter(id => !NO_CLICK.includes(id));
   map.on('click', e => {
+    if (drawing()) return;   // draw.js takes the clicks while a tool is on
     if (chase && orbitMoved > 4) { orbitMoved = 0; return; }   // the end of a drag around the followed target, not a click
     const f = map.queryRenderedFeatures([[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]], {layers: hit.filter(id => map.getLayoutProperty(id, 'visibility') !== 'none')})
       .filter(x => x.properties.id != null || x.properties.qid != null || x.properties.cluster).sort((a, b) => LOW.indexOf(a.layer.id) - LOW.indexOf(b.layer.id))[0];   // markers win over fire dots, cables and hexagons
@@ -268,6 +272,9 @@ map.on('load', () => {
   dense.init({map, CHIPS, on, toggle: id => toggleLayer(id), ensureOn: id => toggleLayer(id, true), status: () => status, dark: () => dark.matches, shape: g => shape(g), repad});
   layout.init({map, CHIPS, byId, on, status: () => status, dark: () => dark.matches, repad, toggle: (id, want) => toggleLayer(id, want),
     pick: p => pick(p, true), picked: () => picked, renderList: force => { if (force) listHtml = null; renderList(); }});
+  initDraw({picked: () => picked, pick: (p, fly) => pick(p, fly), redraw: () => renderDetail(true), open: openItem,
+    title: id => byId[id]?.title, order: id => { const i = CHIPS.findIndex(l => l.id === id); return i < 0 ? 99 : i; }});
+  initAlerts({open: openItem});
   map.setPadding({...map.getPadding(), ...pads()});
   renderChips();
   schedule();   // first downloads (status may not have answered yet: then every feed a switched-on layer uses)
@@ -468,9 +475,31 @@ addEventListener('ww-try-pick', e => {
   else map.flyTo({center: [lon, lat], zoom: Math.max(map.getZoom(), 7), duration: calm.matches ? 0 : 1200});
 });
 addEventListener('ww-fly', e => map.flyTo({...e.detail, duration: calm.matches ? 0 : 1500}));
+// Open any item by its layer and id (search, "What's inside", alerts): its layer is switched on, then the item is picked
+// as soon as its feed has arrived and holds it. An aircraft seen only by the live area feed needs the map near it, so
+// after a moment the map flies there (the area feed then loads); after 12 s without it the map just shows the place.
+let opening = 0;
+function openItem({layer, id, lon, lat}) {
+  const l = byId[layer], token = ++opening, t0 = performance.now(), here = lon != null && lat != null;
+  const fly = () => here && map.flyTo({center: [lon, lat], zoom: Math.max(map.getZoom(), 7), offset: freeOffset(), duration: calm.matches ? 0 : 1200});
+  if (!l) return fly();
+  if (CHIPS.includes(l)) toggleLayer(layer, true);
+  let flown = false;
+  const holds = () => got.has(layer) && (!l.owns || l.owns(id)) && l.locate(id);
+  const attempt = () => {
+    if (token !== opening) return;                         // a newer request replaced this one
+    if (holds()) return pick({layer, id}, true);
+    const dt = performance.now() - t0;
+    if (!flown && dt > 2500 && here) { flown = true; fly(); }
+    if (dt > 12000) { if (!flown) fly(); return; }
+    setTimeout(attempt, 250);
+  };
+  attempt();
+}
 // Escape closes the top-most thing only: the search list, else the dossier (profile.js closes it), else the card
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  if (stopTool()) { e.stopImmediatePropagation(); return; }   // a drawing tool in use: Escape stops it first
   if (closeSettings() || dense.closeSheet()) { e.stopImmediatePropagation(); return; }
   const fl = $('#find-list');
   if (fl && !fl.hidden) { fl.hidden = true; document.activeElement?.blur?.(); e.stopImmediatePropagation(); return; }
@@ -669,6 +698,7 @@ async function loadStatus() {
     if (full) fixed = Object.fromEntries(s.feeds.map(f => [f.name, f]));
     else s.feeds = s.feeds.map(f => ({...fixed[f.name], ...f}));
     status = s; lastAnswer = Date.now();
+    document.dispatchEvent(new CustomEvent("ww-status", {detail: s}));
   } catch (e) { /* shown by the banner */ }
   renderFeeds();
   schedule();
@@ -736,36 +766,50 @@ markets.start();
 (function statusLoop() { setTimeout(() => { loadStatus().finally(statusLoop); }, statusEvery()); })();   // 5 s, 30 s in low power (prefs.js)
 setInterval(() => { if (document.hidden) return; renderFeeds(); renderList(); refreshPick(); }, 20000);   // keep the "x min ago" texts moving (the card is patched, not redrawn)
 
-// ---- find a person (header search) ----
-let findTimer = null;
+// ---- search: countries (local), anything on the map (server index of every feed), people (Wikidata) ----
+let findTimer = null, findSeq = 0;
+const findRow = r => {
+  const l = byId[r.layer], icon = eyeOn() && dense.ICON[r.layer] ? glyphSvg(dense.ICON[r.layer], 20, dark.matches, r.layer === 'military' ? 'mil' : null) : '';
+  const placed = r.lon != null && r.lat != null;
+  return `<li ${placed ? `data-open="${esc(JSON.stringify({layer: r.layer, id: r.id, lon: r.lon, lat: r.lat}))}"` : 'class="off" aria-disabled="true"'}>${icon}<b>${esc(r.title)}</b><span>${esc(l?.title || r.layer)}${r.sub ? ' · ' + esc(r.sub) : ''}</span></li>`;
+};
 $('#find-q')?.addEventListener('input', e => {
-  clearTimeout(findTimer); const q = e.target.value.trim(); const list = $('#find-list');
+  clearTimeout(findTimer); const q = e.target.value.trim(); const list = $('#find-list'), seq = ++findSeq;
   if (q.length < 2) { list.hidden = true; return; }
-  const lands = () => countryMatches(q).map(c => `<li data-cc="${esc(c.iso)}"><b>${esc(c.name)}</b><span>Country dossier</span></li>`).join('');
-  // things on the map now: rows of the layers that are on whose title holds every word typed
-  const words = q.toLowerCase().split(/\s+/), items = [];
-  for (const l of CHIPS) { if (!on[l.id] || !got.has(l.id)) continue; for (const r of l.rows()) { const t = String(r.title).toLowerCase(); if (words.every(w => t.includes(w))) items.push({l, r}); } if (items.length > 40) break; }
-  const onMap = items.slice(0, 6).map(({l, r}) => `<li data-layer="${l.id}" data-id="${esc(r.id)}">${eyeOn() && dense.ICON[l.id] ? glyphSvg(dense.ICON[l.id], 20, dark.matches, l.id === 'military' ? 'mil' : null) : ''}<b>${esc(r.title)}</b><span>${esc(l.title)} · ${esc(r.meta || '')}</span></li>`).join('');
-  list.innerHTML = (lands() ? '<li class="group">Countries</li>' + lands() : '') + (onMap ? '<li class="group">On the map now</li>' + onMap : '') + '<li class="group">People</li><li class="empty" id="find-people">Searching people…</li>'; list.hidden = false;   // countries answer at once, people need Wikidata
+  const lands = countryMatches(q).map(c => `<li data-cc="${esc(c.iso)}"><b>${esc(c.name)}</b><span>Country dossier</span></li>`).join('');
+  list.innerHTML = (lands ? '<li class="group">Countries</li>' + lands : '') + '<li class="group">On the map now</li><li class="empty" id="find-items">Searching every feed…</li>'
+    + '<li class="group">People</li><li class="empty" id="find-people">Searching people…</li>';
+  list.hidden = false;   // countries answer at once; the map index and Wikidata a moment later
   findTimer = setTimeout(async () => {
+    const items = fetch('/api/find?q=' + encodeURIComponent(q), {cache: 'no-store'}).then(r => r.json()).then(d => {
+      if (seq !== findSeq) return;
+      const rows = d.results || [], more = (d.total || 0) - rows.length;
+      const html = rows.length ? rows.map(findRow).join('') + (more > 0 ? `<li class="empty">${more.toLocaleString('en-GB')} more: type more of the name, callsign, registration, IMO, MMSI or catalogue number</li>` : '')
+        : '<li class="empty">Nothing in our feeds by that name, callsign or number right now.</li>';
+      const ph = $('#find-items'); if (ph) ph.outerHTML = html;
+    }).catch(() => { const ph = $('#find-items'); if (ph && seq === findSeq) ph.outerHTML = '<li class="empty">The map search did not answer.</li>'; });
     let people = '';
     try {
       const r = await fetch('/api/people/search?q=' + encodeURIComponent(q), {cache: 'no-store'});
       const d = await r.json();
       people = d.error ? `<li class="empty">${esc(d.error)}</li>` : (d.results || []).map(p => `<li data-qid="${esc(p.qid)}"><b>${esc(p.name)}</b>${p.description ? `<span>${esc(p.description)}</span>` : ''}</li>`).join('');
     } catch (err) { people = '<li class="empty">People search did not answer.</li>'; }
-    if ($('#find-q').value.trim() !== q) return;
-    // replace only the people placeholder: the country rows stay the same nodes, so a click on one is never lost
+    await items;
+    if (seq !== findSeq) return;
+    // replace only the placeholders: rows already shown stay the same nodes, so a click on one is never lost
     const ph = $('#find-people');
     if (ph) ph.outerHTML = people || '<li class="empty">No person found on Wikidata.</li>';
-    list.hidden = false;
-  }, 300);
+  }, 250);
 });
 // the country list loads on first focus; whatever was typed meanwhile is searched again once it is there
 $('#find-q')?.addEventListener('focus', () => loadCountries()?.then(() => { const q = $('#find-q'); if (q.value.trim().length >= 2) q.dispatchEvent(new Event('input')); }), {once: true});
+$('#find-q')?.addEventListener('keydown', e => {   // Enter opens the first result that can be opened
+  if (e.key !== 'Enter') return;
+  const li = $('#find-list')?.querySelector('li[data-open], li[data-cc], li[data-qid]'); if (li) { e.preventDefault(); li.click(); }
+});
 $('#find-list')?.addEventListener('click', e => {
-  const li = e.target.closest('li[data-qid], li[data-cc], li[data-layer]'); if (!li) return;
-  if (li.dataset.layer) pick({layer: li.dataset.layer, id: li.dataset.id}, true);
+  const li = e.target.closest('li[data-qid], li[data-cc], li[data-open]'); if (!li) return;
+  if (li.dataset.open) openItem(JSON.parse(li.dataset.open));
   else if (li.dataset.cc) openCountry({cc: li.dataset.cc}); else openProfile(li.dataset.qid);
   $('#find-list').hidden = true; $('#find-q').value = '';
 });
