@@ -13,7 +13,17 @@ import {streakFeatures} from './streak.js';
 import {ground} from './look.js';
 // the flown path and the route line: the civil indigo on the map ground; over a picture ground (photo, mono, night
 // lights, relief) indigo-200, because the indigo all but vanished on the dark satellite pictures
-const pathColor = dark => ['photo', 'mono', 'lights', 'relief'].includes(ground()) ? '#c7d2fe' : civil.color[+dark];
+// military aircraft: the same in their own purple (purple-200 over pictures). Outline is a dark ground in either setting.
+const pathColor = (dark, isMil) => ['photo', 'mono', 'lights', 'relief', 'outline'].includes(ground())
+  ? (isMil ? '#e9d5ff' : '#c7d2fe') : (isMil ? military : civil).color[+(dark || ground() === 'outline')];
+const darkNow = () => matchMedia('(prefers-color-scheme: dark)').matches;
+const selMil = () => { const h = sel && find(sel); return !!h && (h.from === 'military' || !!h.a.military || mil.some(a => a.hex === sel)); };
+function pathPaint(map) {   // the flat path and route lines take the selected aircraft's colour
+  const c = pathColor(darkNow(), selMil());
+  if (c === sent.pathColor || !map.getLayer('ww-air-route')) return;
+  sent.pathColor = c;
+  for (const l of ['ww-air-route', 'ww-air-trail']) map.setPaintProperty(l, 'line-color', c);
+}
 
 let view = [], viewInfo = null, mil = [], world = [], info = {}, theMap = null, shown = {aircraft: true, military: true, vip: false, doomsday: false};
 let worldVer = 0;            // counts world snapshots, so the 6,000 world icons are re-sent only when something about them changed
@@ -259,7 +269,8 @@ function glide(full = false) {
     if (wk !== sent.world) {
       sent.world = wk;
       const feats = [];
-      for (const a of world) if (!viewHex.has(a.hex) && !milHex.has(a.hex) && !a.on_ground && !inLive(a)) feats.push(feature(a, 'civil', a.hex === sel ? position({a, from: 'world'}) : undefined));
+      // the selected one stays drawn after it lands (a follow would otherwise track an empty point)
+      for (const a of world) if (!viewHex.has(a.hex) && !milHex.has(a.hex) && (!a.on_ground || a.hex === sel) && !inLive(a)) feats.push(feature(a, 'civil', a.hex === sel ? position({a, from: 'world'}) : undefined));
       map.getSource('ww-air').setData({type: 'FeatureCollection', features: feats});
     }
   }
@@ -385,6 +396,7 @@ function drawExtras(force = false) {
     for (const p of [o, d]) feats.push({type: 'Feature', geometry: {type: 'Point', coordinates: [p.lon, p.lat]}, properties: {kind: 'airport', label: p.iata || p.city || ''}});
   }
   map.getSource('ww-air-extra').setData({type: 'FeatureCollection', features: feats});
+  pathPaint(map);
 }
 function posTime(h) {   // when the position the symbol is drawn at was reported
   return where(h).t;
@@ -541,7 +553,7 @@ export const civil = {
     for (const l of ['ww-air', 'ww-air-live', 'ww-air-mil', 'ww-air-airport']) if (map.getLayer(l)) {
       map.setPaintProperty(l, 'text-color', ink); map.setPaintProperty(l, 'text-halo-color', halo); map.setPaintProperty(l, 'text-halo-width', 1.3);
     }
-    if (map.getLayer('ww-air-route')) for (const l of ['ww-air-route', 'ww-air-trail']) map.setPaintProperty(l, 'line-color', pathColor(dark));
+    sent.pathColor = null; pathPaint(map);
   },
   onData(feed, d) { info[feed] = d; world = d.payload.aircraft; worldVer++; },
   render: () => glide(true),
@@ -684,7 +696,7 @@ addModelProvider((inView, out) => {
     seen.add(a.hex);
     const v = vipList[a.hex], forced = v && (v.category === 'Doomsday' ? shown.doomsday : shown.vip);
     if (!forced && (isMil ? !shown.military : !shown.aircraft)) return;
-    if (from === 'world' ? a.on_ground : a.alt_ft === 'ground') return;
+    if ((from === 'world' ? a.on_ground : a.alt_ft === 'ground') && a.hex !== sel) return;   // the selected one stays drawn on the ground
     if (!inView(a.lon, a.lat)) return;
     if (from === 'world' && a.hex !== sel && inLive(a)) return;   // inside the live circle a 20-minute-old world position is a ghost
     let lon, lat, altM, track;
@@ -709,7 +721,7 @@ addModelProvider((inView, out) => {
 addPathProvider(() => {
   const h = sel && find(sel); if (!h) return null;
   const w = where(h);
-  return {trail: flownLine(h, w), route: routeLine(w), color: pathColor(matchMedia('(prefers-color-scheme: dark)').matches)};
+  return {trail: flownLine(h, w), route: routeLine(w), color: pathColor(darkNow(), selMil())};
 });
 civil.hit = point => { const d = hitModel(point); return d && d.layer === 'aircraft' ? d.id : null; };
 military.hit = point => { const d = hitModel(point); return d && d.layer === 'military' ? d.id : null; };

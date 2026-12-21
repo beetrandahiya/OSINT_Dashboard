@@ -19,7 +19,7 @@ import zipfile
 from urllib.parse import urlparse
 from email.utils import parsedate_to_datetime
 
-from . import config, helper, wire
+from . import config, helper, hold, wire
 
 CACHE = config.DATA / "gdelt"     # each slot's reduced rows, written once, so a restart does not refill six hours
 
@@ -126,12 +126,14 @@ def parse(raw_zip: bytes, translated: bool) -> list[tuple]:
 
 
 class Window:
-    """The files of the last six hours of one GDELT series."""
+    """The files of the last six hours of one GDELT series. Their articles are kept in data/hold.db (hold.py), not in
+    memory: ~25,000-45,000 rows were 24-42 MB of Python objects. `articles()` reads them back one file at a time."""
 
     def __init__(self, name: str, suffix: str, listing: str, translated: bool, per_run: int):
         self.name, self.suffix, self.listing, self.translated, self.per_run = name, suffix, listing, translated, per_run
-        self.files: dict[str, tuple[float, list[tuple]]] = {}   # slot stamp -> (published, rows)
+        self.files: dict[str, tuple[float, int]] = {}            # slot stamp -> (published, articles)
         self.missing: dict[str, float] = {}                      # slot stamp -> when it last answered 404
+        self._held: dict | None = None                           # slots data/hold.db had at start
 
     async def refresh(self, f) -> tuple[int, int, int]:
         """Fetch the newest slots we do not hold yet, newest first, a few per run.
@@ -143,14 +145,21 @@ class Window:
         newest = calendar.timegm(time.strptime(url.rsplit("/", 1)[1][:14], "%Y%m%d%H%M%S"))
         now, got = time.time(), 0
         slots = [time.strftime("%Y%m%d%H%M%S", time.gmtime(newest - i * SLOT)) for i in range(WINDOW // SLOT + 1)]
+        if self._held is None:
+            self._held = await asyncio.to_thread(hold.news_slots, self.name)
         for stamp in slots:
             if got >= self.per_run:
                 break
             if stamp in self.files or now - self.missing.get(stamp, 0) < 600:
                 continue
-            hit = cache_load(self.name, stamp)
+            if stamp in self._held:
+                self.files[stamp] = self._held.pop(stamp)
+                continue
+            hit = cache_load(self.name, stamp)               # a slot saved as a file by a server from before 2026-12-21
             if hit:
-                self.files[stamp] = (hit[0], [tuple(x) for x in hit[1]])
+                await asyncio.to_thread(hold.news_put, self.name, stamp, hit[0], [tuple(x) for x in hit[1]])
+                self.files[stamp] = (hit[0], len(hit[1]))
+                del hit
                 continue
             r = await f.client.get(f"https://data.gdeltproject.org/gdeltv2/{stamp}{self.suffix}")
             f.wire_bytes += r.num_bytes_downloaded
@@ -163,9 +172,11 @@ class Window:
             del r
             # parsed in the helper process (helper.py): a translated file is ~30 MB of text, and what parsing it
             # touches would otherwise stay in the server
-            self.files[stamp] = (published, await helper.run(parse_following, raw, self.translated, frozenset(WATCH)))
+            rows = await helper.run(parse_following, raw, self.translated, frozenset(WATCH))
             del raw
-            await asyncio.to_thread(cache_save, self.name, stamp, self.files[stamp])
+            await asyncio.to_thread(hold.news_put, self.name, stamp, published, rows)
+            self.files[stamp] = (published, len(rows))
+            del rows
             self.missing.pop(stamp, None)
             got += 1
         # keep six hours of slots counted back from the newest listed one
@@ -174,15 +185,23 @@ class Window:
             del self.files[stamp]
         for stamp in [s for s in self.missing if s < oldest]:
             del self.missing[stamp]
-        await asyncio.to_thread(cache_prune, self.name, oldest)
+        for stamp in [s for s in self._held if s < oldest]:
+            del self._held[stamp]
+        await asyncio.to_thread(hold.news_drop, self.name, oldest)
+        await asyncio.to_thread(cache_prune, self.name, oldest)     # files left by a server from before 2026-12-21
         held = len(self.files)
         expected = len([s for s in slots if s >= oldest])
         return got, held, expected
 
     def articles(self):
-        for published, rows in self.files.values():
-            for row in rows:
-                yield published, row
+        """(published, row) for every article in the window, read from data/hold.db one file at a time."""
+        for stamp, (published, n) in list(self.files.items()):
+            if n:
+                for row in hold.news_rows(self.name, stamp):
+                    yield published, row
+
+    def count(self) -> int:
+        return sum(n for _, n in self.files.values())
 
     def newest(self) -> float | None:
         return max((p for p, _ in self.files.values()), default=None)
@@ -219,22 +238,19 @@ def place_articles(name: str) -> list[dict]:
     """Every article of one place in both windows, newest first, one per outlet."""
     seen = {}
     for win in (english, translated):
-        for published, row in win.articles():
+        for stamp, row in hold.news_place(win.name, name):
+            if stamp not in win.files:
+                continue
+            published = win.files[stamp][0]
             place, lat, lon, outlet, title, url, lang, img = row[:8]
-            if place == name and (outlet not in seen or published > seen[outlet]["time"]):
+            if outlet not in seen or published > seen[outlet]["time"]:
                 seen[outlet] = {"outlet": outlet, "title": title, "url": url, "lang": lang, "image": img, "time": published}
     return sorted(seen.values(), key=lambda a: -a["time"])
 
 
-_imgs = {"key": None, "set": set()}
-
-
-def images() -> set[str]:
-    """Every picture the news windows hold: the only addresses the picture proxy will fetch."""
-    key = (tuple(english.files), tuple(translated.files))
-    if key != _imgs["key"]:
-        _imgs.update(key=key, set={row[7] for win in (english, translated) for _, row in win.articles() if row[7]})
-    return _imgs["set"]
+def has_image(url: str) -> bool:
+    """Is this picture in the news windows? Only those addresses the picture proxy will fetch."""
+    return bool(url) and hold.news_has_image(url)
 
 
 WATCH: set[str] = set()          # normalised names of the people we follow (heads of state and government)

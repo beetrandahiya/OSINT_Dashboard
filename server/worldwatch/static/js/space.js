@@ -61,6 +61,10 @@ function annotate() {
 document.addEventListener('ww-flags', () => annotate());
 const isGlobe = () => theMap?.getProjection?.()?.type === 'globe';
 const darkQ = matchMedia('(prefers-color-scheme: dark)');
+function legendTop(box) {   // below God's eye's top bar when it is there (a fixed element: measured, not offsetParent)
+  const tb = document.getElementById('topbar'), r = tb && !tb.hidden && tb.getBoundingClientRect();
+  return r && r.height ? Math.max(34, r.bottom - box.getBoundingClientRect().top + 20) : 34;
+}
 const tint = (s, dark = darkQ.matches) => CLASS[s.cls][1 + dark];   // the per-frame drawing passes `dark` (matchMedia per satellite per frame was measurable)
 let M = null, view = null, drawn = [], cleared = true;
 
@@ -226,6 +230,7 @@ function drawHeights() {
     }
   }
   // which colour is which orbit, top of the map, centred over the part of the map no panel covers
+  // (God's eye has its top bar over the map: the key starts below it)
   x.font = '500 12px "SF Pro", -apple-system, system-ui, sans-serif';
   // in rows that fit between the panels (one row ran under the card)
   const items = [...(anySpy ? [['spy', 'Military imaging or signals']] : []), ...usedCls.map(c => [c, CLASS[c][0]])].map(([k, t2]) => [k, t2, x.measureText(t2).width + 9]);
@@ -235,7 +240,7 @@ function drawHeights() {
   x.lineWidth = 3; x.strokeStyle = edge;
   rows.forEach((row, i) => {
     // World Watch: at the foot of the map, above the camera line (its top has the bar and the key strip)
-    const w = row.reduce((n, it) => n + it[2] + 25, -25), ly = document.body.classList.contains("suite") ? box.clientHeight - 92 - (rows.length - 1 - i) * 18 : 34 + i * 18;
+    const w = row.reduce((n, it) => n + it[2] + 25, -25), ly = document.body.classList.contains("suite") ? box.clientHeight - 92 - (rows.length - 1 - i) * 18 : legendTop(box) + i * 18;
     let lx = Math.max(free[0] + 16, (free[0] + free[1] - w) / 2) + 4;
     for (const [k, t2, wd] of row) {
       x.fillStyle = k === 'spy' ? red : CLASS[k][1 + dark]; x.beginPath();
@@ -353,7 +358,7 @@ export const satellites = {
     box.dataset.done = '1';
     const norad = box.dataset.norad;
     let r = satCards.get(norad);
-    if (!r) { try { r = await fetch('/api/satellite/' + norad + '?name=' + encodeURIComponent(box.dataset.name || '')).then(x => x.json()); satCards.set(norad, r); } catch (e) { box.dataset.done = ''; return; } }
+    if (!r) { try { r = await fetch('/api/satellite/' + norad + '?name=' + encodeURIComponent(box.dataset.name || '')).then(x => x.json()); if (!r.problem) satCards.set(norad, r); } catch (e) { box.dataset.done = ''; return; } }   // a refusal is asked again next time
     const top = document.getElementById('satwho'), about = document.getElementById('satabout');
     if (!top || top.dataset.norad !== norad) return;
     const wd = r.wikidata || {}, u = r.ucs;

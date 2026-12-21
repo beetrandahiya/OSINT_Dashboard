@@ -1,0 +1,36 @@
+{
+ "connections-dark": {
+  "errs": [],
+  "bad": []
+ },
+ "connections-map-dark": {
+  "errs": [
+   "pageerror: TypeError: Cannot read properties of undefined (reading 'center') |     at Oi.cameraForBoxAndBearing (http://127.0.0.1:8710/s/6b2969d9/vendor/maplibre-gl.js:46:286091) |     at ji.cameraForBoxAndBearing (http://127.0.0.1:8710/s/6b2969d9/vendor/maplibre-gl.js:46:290363)"
+  ],
+  "bad": []
+ },
+ "investigate-dark": {
+  "errs": [],
+  "bad": []
+ },
+ "sources-dark": {
+  "errs": [],
+  "bad": []
+ },
+ "connections-light": {
+  "errs": [],
+  "bad": []
+ },
+ "connections-map-light": {
+  "errs": [],
+  "bad": []
+ },
+ "investigate-light": {
+  "errs": [],
+  "bad": []
+ },
+ "sources-light": {
+  "errs": [],
+  "bad": []
+ }
+}

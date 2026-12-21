@@ -17,6 +17,25 @@ export const MARK = '<svg viewBox="2 2 60 60" aria-hidden="true"><circle cx="32"
 const GEAR = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7.6" stroke-width="3.2" stroke-dasharray="2.98 2.99"/><circle cx="12" cy="12" r="6.1" stroke-width="1.6"/><circle cx="12" cy="12" r="2.4" stroke-width="1.6"/></svg>';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
+// Links built from outside data (Wikidata, feeds, scraped pages) must be ordinary web links: a javascript: or data: link
+// slipped into a source would otherwise run in this page when clicked. One guard for every page (each imports this file);
+// the address is resolved the way the browser does (tabs and line breaks dropped) before its scheme is read.
+const LINK_OK = new Set(['http:', 'https:', 'mailto:', 'tel:']);
+export const webLink = u => typeof u === 'string' && /^https?:\/\/\S/i.test(u.trim());   // an absolute web address
+if (typeof document !== 'undefined' && !window.__wwLinkGuard) {
+  window.__wwLinkGuard = true;
+  const stop = e => {
+    const a = e.target.closest?.('a[href], a[*|href]');
+    if (!a) return;
+    const h = a.getAttribute('href') ?? a.getAttribute('xlink:href');
+    let ok = false;
+    try { ok = LINK_OK.has(new URL(h, location.href).protocol); } catch (err) { ok = false; }
+    if (!ok) { e.preventDefault(); e.stopImmediatePropagation(); }
+  };
+  document.addEventListener('click', stop, true);
+  document.addEventListener('auxclick', stop, true);
+}
+
 export function suiteNav(active) {
   return `<nav class="wtb-pages" aria-label="World Watch pages">${PAGES.map(([href, label]) =>
     `<a href="${href}"${label === active ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
@@ -54,7 +73,9 @@ export function startClock(el = document.getElementById('wtb-clock')) {
 export function feedsSummary(status, down = false) {
   if (down) return '<span class="u-dot failing"></span>Server not answering';
   if (!status) return '<span class="u-dot"></span>Connecting';
-  const f = status.feeds || [], n = s => f.filter(x => x.state === s).length;
+  // feeds asked only on request are not counted as ok (the Sources page shows them as "on request"), so every page
+  // gives the same numbers
+  const f = status.feeds || [], n = s => f.filter(x => x.state === s && (s === 'failing' || !x.req)).length;
   const ok = n('ok'), bad = n('failing'), late = n('late');
   return `<span class="u-dot ok"></span>${ok} of ${f.length} ok` + (bad ? `<span class="sep">·</span><span class="u-dot failing"></span>${bad} failing` : '')
     + (late ? `<span class="sep">·</span><span class="u-dot late"></span>${late} late` : '');

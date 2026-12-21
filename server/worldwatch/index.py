@@ -12,9 +12,12 @@ An entry is a tuple (kept small: there can be 100,000 of them with world ships a
 """
 from __future__ import annotations
 
+import itertools
 import math
 import re
 import time
+
+from . import hold
 
 UNREST = {"protest": "Protest", "riot": "Riot", "attack": "Attack", "assault": "Attack", "clash": "Armed clash", "mass violence": "Mass violence", "mass": "Mass violence"}
 
@@ -189,9 +192,7 @@ def _news(states):
 
 def _fixed(states):
     """Things that do not move: cameras, listening stations, bases, nuclear sites, cables."""
-    out = []
-    for c in _payload(states, "cameras").get("cameras") or []:
-        out.append(("cameras", c["id"], c.get("name") or "Camera", f"Camera · {c.get('src')}", c["lon"], c["lat"], (), _low("camera", c.get("name")), None, "cameras", None))
+    out = []        # cameras are not here: 40,000 of them stay on disk (hold.py) and are searched there (_cams)
     for r in _payload(states, "sdr").get("receivers") or []:
         out.append(("sdr", "sdr:" + r["id"], r.get("name") or "Receiver", f"Listening station · {r.get('loc') or ''}", r["lon"], r["lat"], (),
                     _low("receiver sdr", r.get("name"), r.get("loc")), None, "sdr", None))
@@ -214,6 +215,14 @@ def _fixed(states):
         out.append(("cables", f["properties"]["id"], f["properties"].get("name") or "Cable", "Undersea cable · TeleGeography", mid[0], mid[1], (),
                     _low("cable", f["properties"].get("name")), None, "cables", pts))
     return out
+
+
+def _cams(states, words=None) -> list:
+    """Camera entries from data/hold.db: those whose name holds every word, or all of them (words None)."""
+    if not hold.cams_sync(states.get("cameras")):
+        return []
+    rows = hold.cams_named(words, cap=600) if words else hold.query("SELECT id, name, src, lon, lat FROM cams")
+    return [("cameras", i, name or "Camera", f"Camera · {src}", lon, lat, (), _low("camera", name), None, "cameras", None) for i, name, src, lon, lat in rows]
 
 
 class Index:
@@ -275,7 +284,7 @@ class Index:
         if not words:
             return []
         hits = []
-        for e in self.entries():
+        for e in itertools.chain(self.entries(), _cams(self.c.states, words)):
             text = e[7]
             if not all(w in text for w in words):
                 continue
@@ -312,7 +321,8 @@ class Index:
             return None
         parts = {self.FOR_KIND[k] for k in kinds if k in self.FOR_KIND} if kinds else self.PARTS
         out = []
-        for e in self.entries(parts):
+        cams = (not kinds or "cameras" in kinds) and (not layers or "cameras" in layers) and "fixed" in parts
+        for e in itertools.chain(self.entries(parts), _cams(self.c.states) if cams else ()):
             if kinds and e[9] not in kinds:
                 continue
             if layers and e[0] not in layers:

@@ -233,10 +233,16 @@ function fitAll() {
   const at = placeOf(focus) ? [placeOf(focus).lon, placeOf(focus).lat] : pts[0];
   pts = pts.filter(p => km(p, at) < 3000);              // far holdings stay on the globe, outside the first view
   const lons = pts.map(p => p[0]), lats = pts.map(p => p[1]);
-  const pad = {left: pads().left + 40, right: pads().right + 40, top: 110, bottom: 90};
-  if (pts.length < 2 || Math.max(...lons) - Math.min(...lons) > 150 || Math.max(...lats) - Math.min(...lats) > 70)
-    return map.easeTo({center: at, zoom: pts.length < 2 ? 4 : 2.2, padding: pad, duration: 600});
-  map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {padding: pad, maxZoom: 7, duration: 600});
+  // the map's own padding already keeps the two columns free (open(), resize); fitBounds adds its padding on top of
+  // that, so only a margin goes here. Twice the columns came to more than the window, MapLibre found no camera and
+  // threw (seen 2026-12-21 at 1440 px)
+  const base = {left: panelPad(), top: 58, right: pads().right, bottom: 0};
+  const centre = () => map.easeTo({center: at, zoom: pts.length < 2 ? 4 : 2.2, padding: base, duration: 600});
+  if (pts.length < 2 || Math.max(...lons) - Math.min(...lons) > 150 || Math.max(...lats) - Math.min(...lats) > 70) return centre();
+  map.setPadding(base);
+  const box = [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], opts = {padding: {left: 40, right: 40, top: 52, bottom: 90}, maxZoom: 7};
+  if (!map.cameraForBounds(box, opts)) return centre();    // a window too small for the box with its margins
+  map.fitBounds(box, {...opts, duration: 600});
 }
 export const fit = () => { if (map) fitAll(); };
 

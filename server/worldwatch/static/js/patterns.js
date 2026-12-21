@@ -6,6 +6,9 @@ import {ago, esc, spyPass} from './util.js';
 import {planeFlag, flagImg} from './flags.js';
 import {liveAt} from './aircraft.js';
 import {streakFeatures} from './streak.js';
+import {onReady, MODEL_ZOOM} from './models3d.js';
+// zoomed in, the 3D models draw these aircraft (with their callsigns): the flat markers stop there, as aircraft icons do
+const toModels = (map, ids) => onReady(() => setTimeout(() => { for (const l of ids) if (map.getLayer(l)) map.setLayerZoomRange(l, 0, MODEL_ZOOM); }, 0));
 const flagOf = a => { const f = planeFlag(a.hex); return f ? ' ' + flagImg(f.cc, f.name) : ''; };
 
 let data = {orbits: [], tankers: [], now: 0, fetched: null}, maps = [];
@@ -55,6 +58,7 @@ export const orbits = {
     map.setPaintProperty('ww-orbit-label', 'text-halo-color', dark ? '#1c1c1e' : '#ffffff');
     if (!map.getLayer('ww-orbit-eye')) addEye(map, 'ww-orbit-eye', 'ww-orbits', ['match', ['get', 'kind'], 'isr', 'eye-mpa-mil', 'eye-mil_generic-mil'], 0.6, {filter: ['==', ['geometry-type'], 'Point']});
     eyeImages(map, dark); eyeSwap(map, ['ww-orbit-eye'], ['ww-orbit-ring']);
+    toModels(map, ['ww-orbit-ring', 'ww-orbit-label', 'ww-orbit-eye']);
   },
   onData() {},
   render(map) {
@@ -106,6 +110,7 @@ export const tankers = {
     map.setPaintProperty('ww-tanker', 'circle-stroke-color', dark ? '#1c1c1e' : '#ffffff');
     if (!map.getLayer('ww-tanker-eye')) addEye(map, 'ww-tanker-eye', 'ww-tankers', 'eye-tanker-mil', 0.6);
     eyeImages(map, dark); eyeSwap(map, ['ww-tanker-eye'], ['ww-tanker', 'ww-tanker-label']);
+    toModels(map, ['ww-tanker', 'ww-tanker-label', 'ww-tanker-eye']);
   },
   onData() {},
   render(map) {

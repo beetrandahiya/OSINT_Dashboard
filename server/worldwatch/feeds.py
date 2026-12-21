@@ -229,9 +229,9 @@ async def launches(feed: Feed, f: Fetcher) -> Result:
 async def news(feed: Feed, f: Fetcher) -> Result:
     """English news places over the last six hours (see news.py)."""
     got, held, expected = await news_window.english.refresh(f)
-    payload = {"places": news_window.places(news_window.english), "newest": news_window.english.newest(),
+    payload = {"places": await asyncio.to_thread(news_window.places, news_window.english), "newest": news_window.english.newest(),
                "oldest": news_window.english.oldest(), "files": held, "window_h": news_window.WINDOW // 3600}
-    n = sum(len(r) for _, r in news_window.english.files.values())
+    n = news_window.english.count()
     return Result(len(payload["places"]), payload, data_time=payload["newest"],
                   note=f"{n:,} articles in {held} of {expected} files of the last 6 hours"
                        + (" (still filling: a few older files per fetch)" if held < expected - 2 else "")
@@ -242,7 +242,7 @@ async def news_translated(feed: Feed, f: Fetcher) -> Result:
     """News in every other language GDELT translates, over the last six hours. The headline leading each place
     with two or more outlets is machine-translated to English now; the rest when a card is opened."""
     got, held, expected = await news_window.translated.refresh(f)
-    places = news_window.places(news_window.translated)
+    places = await asyncio.to_thread(news_window.places, news_window.translated)
     lead: dict[str, list[dict]] = {}
     for p in places:
         if p["outlets"] >= 3:          # only the places the list shows; the rest are translated when a card opens
@@ -257,7 +257,7 @@ async def news_translated(feed: Feed, f: Fetcher) -> Result:
                 a["title_original"], a["title"], a["translated"] = a["title"], english[a["title"]], True
     payload = {"places": places, "newest": news_window.translated.newest(), "oldest": news_window.translated.oldest(),
                "files": held, "window_h": news_window.WINDOW // 3600, "languages": news_window.NAMES}
-    n = sum(len(r) for _, r in news_window.translated.files.values())
+    n = news_window.translated.count()
     return Result(len(places), payload, data_time=payload["newest"],
                   note=f"{n:,} articles in {held} of {expected} files of the last 6 hours, all languages GDELT translates"
                        + (" (still filling)" if held < expected - 2 else "")
@@ -1021,9 +1021,10 @@ async def cable_faults(feed: Feed, f: Fetcher) -> Result:
                                   "restored": bool(a.get("endDate"))})
         except Exception as e:
             problems.append(f"Cloudflare Radar ({type(e).__name__})")
-    for published, row in news_window.english.articles():
-        if re.search(r"\bcables?\b", row[4], re.I) and cablefaults.FAULT.search(row[4]):
-            items.append({"title": row[4], "url": row[5], "time": published, "text": "", "source": row[3]})
+    heads = await asyncio.to_thread(lambda: [(p, r[3], r[4], r[5]) for p, r in news_window.english.articles()
+                                             if re.search(r"\bcables?\b", r[4], re.I) and cablefaults.FAULT.search(r[4])])
+    for published, outlet, title, url in heads:
+        items.append({"title": title, "url": url, "time": published, "text": "", "source": outlet})
     flagged = await asyncio.to_thread(cablefaults.flag, items, cab)
     if not items and problems:
         raise RuntimeError("; ".join(problems))

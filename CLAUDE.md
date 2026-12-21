@@ -2535,3 +2535,48 @@ with a time scrubber and wall mode not now.
   deleted it, requests without `X-WW` or from another origin got 403, a key with a space was refused. Not tested with
   real keys.
 
+
+### 2026-12-21, bug round and memory step 2 (built, waiting for review)
+
+Owner: "fix the known bugs ... fix all the bugs there are", memory step 2 "yeah, build that". Phone alerts: no.
+Owners of sanctioned companies: later. History scrubber, wall mode, glow on every panel: stay parked.
+
+Known bugs fixed:
+- **Links from Wikidata in person dossiers** are drawn only when they are http(s) (`webLink()` in `suite.js`), and every
+  page now refuses clicks on links whose address is not http, https, mailto or tel (capture-phase guard in `suite.js`).
+- **Tankers and orbits drawn twice** from zoom 7 (flat symbol under the 3D model): their flat layers get the same zoom
+  range as other aircraft (`toModels()` in `patterns.js`).
+- **Military trail colour**: the selected aircraft's path is purple-200 (`#e9d5ff`) / the military colour for military
+  aircraft, indigo for civil (`pathColor()` in `aircraft.js`).
+- **Following an aircraft listed on the ground** followed an empty point: the selected aircraft is drawn even on the ground.
+- **God's eye satellite legend** sat over the top bar: placed below it (`legendTop()` in `space.js`).
+- **ISS picture missing**: a Wikidata 429 stopped the whole picture lookup; each step now has its own try (web.py
+  `satellite()`), so the NASA library still answers. A card answer with a problem is not cached by the page.
+- **News pictures that fail** answer 204 instead of 502/404 (no console errors; failures remembered an hour).
+- **Feed notes lost on restart** (e.g. ICC's "refused n of 19"): `latest_seen` keeps note and label.
+- **Feeds pill** no longer counts feeds asked on request as ok (`req` flag in `/api/status`).
+- `.u-btn.sm` / `.u-btn.ok` moved to `porcelain.css`.
+
+Found by one headless sweep (map with every layer, a card per layer, suite dark globe / eye light flat / apple dark flat;
+Connections, Investigate, Sources dark and light; no page errors, no failing API calls except these):
+- **Connections "On the map" threw in MapLibre** (`cameraForBoxAndBearing`) at 1440 px: `fitBounds` padding was added on
+  top of the map's own column padding and came to more than the window. Now only a margin, and a centre-on fallback.
+- **God's eye title** was dark text on the photo in light mode: on a glass pill now.
+- **Apple Maps draw buttons** were not lined up with the search box.
+
+Memory step 2 (`hold.py`, `collector.py`, `news.py`, `index.py`, `web.py`):
+- **Cold feeds** (`collector.COLD`: cameras, sites, sanctioned, cables, GPSJAM, satellite catalogue, fires, space weather,
+  listening stations, travel advice, EMS, Maxar, ICC, satellites, spy satellites): once the payload is in SQLite and nobody
+  asked for 2 minutes it leaves memory; pages get the kept gzip bytes; `st.payload` reads it back when the server needs it.
+  Caches made from a payload key on `st.gen` now, never on the object (`is st.payload` kept payloads alive).
+- **`data/hold.db`** (can be deleted any time; made again from `data/gdelt` and the stored payloads): the news window's
+  articles (table `news_rows`; `Window.files` is now stamp -> (published, count); `articles()` reads one file at a time;
+  the slot JSON files in `data/gdelt` are read once and then age out) and the camera list (`/api/cams/view`, `/api/cams/one`,
+  search and "what's inside" query it; cameras are no longer in the search index's memory).
+- **The C allocator gives freed memory back** every minute (`_trim` in `collector.py`): glibc `malloc_trim(0)` on Linux;
+  on macOS `malloc_zone_pressure_relief(NULL, 0)`, **untested on a Mac**.
+- Measured in the sandbox (Linux): Python objects held after start 121 MB -> 34 MB (tracemalloc, same data). Process
+  size after 11 minutes: old code 477 MB, new code without the trim 476 MB, with it 335 MB. So on Linux almost all of
+  the drop came from the trim: ~170 MB sat in glibc's per-thread arenas. **The M1 footprint is not measured**: macOS's
+  allocator behaves differently; measure it there over an hour like on 2026-11-25 (step 1: mean 264 MB).
+- Lesson: on Linux, Python's resident size follows the C allocator, not the live data; measure both.

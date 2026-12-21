@@ -483,6 +483,9 @@ table.units td { padding: 3px 6px 3px 0; border-bottom: .5px solid var(--sep); v
 body.dense #topbar { display: flex; position: absolute; z-index: 4; left: 16px; right: 16px; top: 12px; height: 52px; align-items: center; gap: 16px; pointer-events: none; }
 body.dense #topbar > * { pointer-events: auto; }
 .tb-title { display: flex; align-items: baseline; gap: 12px; min-width: 260px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
+/* on a glass pill like the rest of the bar: bare, the dark light-mode text was lost on the photo ground (2026-12-21) */
+body.dense .tb-title { align-items: center; height: 48px; padding: 0 20px; border-radius: 999px; text-shadow: none; background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); border: 1px solid var(--glass-stroke); box-shadow: var(--glass-shadow); }
 .tb-name { font-weight: 700; font-size: 22px; letter-spacing: -0.01em; }
 #view-name { font-family: var(--head); font-weight: 500; font-size: 15px; color: var(--accent); }
 .tb-search { flex: 1; display: flex; justify-content: center; }
@@ -923,6 +926,7 @@ body.suite .detail .cl-sub, body.suite .detail .cl-gap { font-size: 12px; }
 /* ---- drawing and measuring (draw.js), alerts (alerts.js), search rows (main.js) ---- */
 .drawbar { position: relative; display: flex; gap: 4px; margin: 0 0 8px; flex-wrap: wrap; }
 .drawbar[hidden] { display: none; }
+body:not(.dense):not(.suite) .drawbar { margin: 0 20px 10px; }   /* Apple Maps: in line with the search box above it */
 .drawbar button { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 9px; padding: 5px 10px; font: 600 12.5px inherit; background: var(--fill); color: var(--text-2); cursor: pointer; }
 .drawbar button:hover { color: var(--text); }
 .drawbar button[aria-pressed="true"] { background: var(--accent, #007aff); color: #fff; }

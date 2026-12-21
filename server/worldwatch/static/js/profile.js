@@ -5,6 +5,7 @@
 // where it comes from. The overlay shell is shared with the country dossier (dossier_country.js).
 import {$, ago, esc, local} from './util.js';
 import {flagMark} from './flags.js';
+import {webLink} from './suite.js';
 import {img} from './news.js';
 import './dossier_country.js';   // listens for "Country dossier" buttons and flags, also on the lookup page
 
@@ -115,8 +116,8 @@ function render(card, d) {
   const roleLine = r => `<li><b>${esc(r.name)}</b>${r.of ? ` <span class="soft">of ${esc(r.of)}</span>` : ''}${r.start ? `<span class="soft"> · since ${day(r.start)}</span>` : ''}</li>`;
 
   const worth = d.net_worth && `${big(d.net_worth.amount)} ${esc(d.net_worth.unit === 'United States dollar' ? 'US dollars' : d.net_worth.unit || '')}${d.net_worth.date ? ` <span class="soft">(as of ${day(d.net_worth.date)})</span>` : ''}`;
-  const accounts = [d.official_website && `<a class="link" href="${esc(d.official_website)}" target="_blank" rel="noopener">Official site</a>`,
-    ...Object.entries(d.socials).map(([k, v]) => `<a class="link" href="${esc(v)}" target="_blank" rel="noopener">${esc(k.replace(/\.com.*$/, '').replace(/^x$/, 'X'))}</a>`)].filter(Boolean).join(' · ');
+  const accounts = [webLink(d.official_website) && `<a class="link" href="${esc(d.official_website)}" target="_blank" rel="noopener">Official site</a>`,
+    ...Object.entries(d.socials).filter(([, v]) => webLink(v)).map(([k, v]) => `<a class="link" href="${esc(v)}" target="_blank" rel="noopener">${esc(k.replace(/\.com.*$/, '').replace(/^x$/, 'X'))}</a>`)].filter(Boolean).join(' · ');
   const facts = [
     ['Born', d.born ? `${day(d.born)}${d.birthplace?.length && !/^Q\d+$/.test(d.birthplace[0]) ? ', ' + esc(d.birthplace[0]) : ''}` : ''],
     d.died && ['Died', day(d.died)],

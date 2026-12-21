@@ -90,9 +90,6 @@ body.fold-r.lk-picked .lk-right .lk-tl { display: none; }
 .lk-boundary { border-top: .5px solid var(--u-line); padding-top: 8px; }
 
 /* buttons this page needs beyond porcelain's: small, and a green "confirm" */
-.u-btn.sm { padding: 4px 9px; font-size: 11.5px; border-radius: 8px; }
-.u-btn.ok { background: color-mix(in srgb, var(--u-live) 16%, transparent); color: var(--u-live); }
-.u-btn.ok:hover { background: color-mix(in srgb, var(--u-live) 24%, transparent); }
 
 /* ---- middle: tab bar and the view panel ---- */
 .lk-tabbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: none; }
